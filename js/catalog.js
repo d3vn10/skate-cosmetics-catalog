@@ -25,6 +25,7 @@ function normalize(data) {
     return {
       ...raw,
       tags: raw.tags || [],
+      hasArt: !!(raw.thumbnail || raw.thumbnailLarge),
       price: typeof raw.price === 'number' ? raw.price : null,
       categoryName: categoryById.get(raw.category)?.name ?? raw.category ?? 'Uncategorized',
       rarityName: rarity?.name ?? raw.rarity ?? '',
@@ -74,6 +75,8 @@ export function queryItems(items, f, statusOf) {
     if (f.category !== 'all' && it.category !== f.category) return false;
     if (f.rarity !== 'all' && it.rarity !== f.rarity) return false;
     if (f.status !== 'all' && statusOf(it.id) !== f.status) return false;
+    if (f.art === 'has' && !it.hasArt) return false;
+    if (f.art === 'missing' && it.hasArt) return false;
     if (min !== null && (it.price == null || it.price < min)) return false;
     if (max !== null && (it.price == null || it.price > max)) return false;
     if (f.tags.size && ![...f.tags].every(t => it.tags.includes(t))) return false;

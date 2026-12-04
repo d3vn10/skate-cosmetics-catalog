@@ -18,6 +18,7 @@ const filters = {
   category: 'all',
   rarity: 'all',
   status: 'all',
+  art: 'all',
   minPrice: '',
   maxPrice: '',
   tags: new Set(),
@@ -120,6 +121,15 @@ function renderBrowse() {
           </div>
 
           <div class="field">
+            <label for="f-art">Art</label>
+            <select id="f-art">
+              <option value="all">Any</option>
+              <option value="has">Has art</option>
+              <option value="missing">Missing art</option>
+            </select>
+          </div>
+
+          <div class="field">
             <label for="f-rarity">Rarity</label>
             <select id="f-rarity">
               <option value="all">Any</option>
@@ -170,6 +180,7 @@ function syncFilterControls() {
   const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
   set('f-search', filters.search);
   set('f-status', filters.status);
+  set('f-art', filters.art);
   set('f-rarity', filters.rarity);
   set('f-min', filters.minPrice);
   set('f-max', filters.maxPrice);
@@ -209,6 +220,7 @@ function cardHTML(it) {
       <div class="thumb" style="--rarity:${esc(it.rarityColor)}">
         ${imgHTML(it, it.thumbnail, { cls: 'thumb-img' })}
         ${st !== 'none' ? `<span class="badge ${st}">${statusLabel(st)}</span>` : ''}
+        ${it.hasArt ? '' : '<span class="badge no-art">No art yet</span>'}
       </div>
       <div class="card-body">
         <div class="card-title">${esc(it.name)}</div>
@@ -221,7 +233,7 @@ function cardHTML(it) {
 }
 
 function resetFilters() {
-  Object.assign(filters, { search: '', category: 'all', rarity: 'all', status: 'all', minPrice: '', maxPrice: '', sort: 'name' });
+  Object.assign(filters, { search: '', category: 'all', rarity: 'all', status: 'all', art: 'all', minPrice: '', maxPrice: '', sort: 'name' });
   filters.tags.clear();
   syncFilterControls();
   renderGrid();
@@ -313,7 +325,9 @@ function showMedia(item, mode) {
       stage.querySelector('.viewer-error').hidden = false;
     });
   } else {
-    stage.innerHTML = imgHTML(item, item.thumbnailLarge || item.thumbnail, { cls: 'large-img', eager: true, phClass: 'large' });
+    stage.innerHTML = imgHTML(item, item.thumbnailLarge || item.thumbnail, { cls: 'large-img', eager: true, phClass: 'large' })
+      + (item.hasArt && item.artCaption ? `<p class="art-caption">${esc(item.artCaption)}</p>` : '')
+      + (item.hasArt ? '' : '<p class="art-caption">No art yet for this item.</p>');
   }
 }
 
@@ -526,6 +540,7 @@ function wireEvents() {
   view.addEventListener('change', async e => {
     switch (e.target.id) {
       case 'f-status': filters.status = e.target.value; renderGrid(); return;
+      case 'f-art': filters.art = e.target.value; renderGrid(); return;
       case 'f-rarity': filters.rarity = e.target.value; renderGrid(); return;
       case 'f-sort': filters.sort = e.target.value; renderGrid(); return;
       case 'import-file': {

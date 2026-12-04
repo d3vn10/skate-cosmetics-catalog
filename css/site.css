@@ -137,6 +137,8 @@ button.small { padding: 4px 10px; font-size: 13px; }
 }
 .badge.owned { background: var(--owned); }
 .badge.wishlist { background: var(--wish); }
+.badge.no-art { left: auto; right: 8px; background: rgba(11,13,18,.75); color: #cbd5e1; font-weight: 500; }
+.art-caption { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; padding: 6px 10px; font-size: 12px; color: #cbd5e1; background: rgba(11,13,18,.7); }
 .card-body { padding: 10px 12px 12px; }
 .card-title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .card-meta { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; margin-top: 4px; }
@@ -245,3 +247,4 @@ button.small { padding: 4px 10px; font-size: 13px; }
   .profile-switch { margin-left: 0; width: 100%; }
   .view { padding: 16px; }
 }
+.media-stage > .art-caption { flex: none; width: auto; }

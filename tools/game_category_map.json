@@ -1,0 +1,50 @@
+{
+  "_comment": "Maps game folders to site categories. Longest matching prefix wins; add 'itemType' (substring) to narrow a rule. Edit freely, nothing else is hardcoded.",
+  "categories": [
+    {"id": "socks", "name": "Socks"},
+    {"id": "eyewear", "name": "Eyewear"},
+    {"id": "outfits", "name": "Outfits"},
+    {"id": "body", "name": "Face & body"},
+    {"id": "build-kit", "name": "Build kit"},
+    {"id": "communication", "name": "Emotes & statements"},
+    {"id": "other", "name": "Other"}
+  ],
+  "rules": [
+    {"match": "items/cust_board_stickers", "category": "stickers"},
+    {"match": "items/cust_board", "category": "decks"},
+    {"match": "items/boardtapecolors0", "category": "griptape", "tags": ["grip-color"]},
+    {"match": "items/boardtapetextures", "category": "griptape", "tags": ["grip-pattern"]},
+    {"match": "items/boardwheelcolors0", "category": "wheels", "tags": ["wheel-color"]},
+    {"match": "items/truck", "category": "trucks"},
+    {"match": "items/cust_hats", "category": "hats"},
+    {"match": "items/cust_tops", "category": "tops"},
+    {"match": "items/cust_bottoms", "category": "bottoms"},
+    {"match": "items/cust_shoes", "category": "shoes"},
+    {"match": "items/cust_socks", "category": "socks"},
+    {"match": "items/cust_eyewear", "category": "eyewear"},
+    {"match": "items/cust_outfit", "category": "outfits"},
+    {"match": "items/cust_handwear", "category": "accessories"},
+    {"match": "items/cust_fullbodycostume", "category": "costumes"},
+    {"match": "items/cust_scalphair", "category": "hairstyles"},
+    {"match": "items/cust_facialhair", "category": "hairstyles", "tags": ["facial-hair"]},
+    {"match": "items/cust_tattoo", "category": "tattoos"},
+    {"match": "items/gestures_all", "category": "gestures"},
+    {"match": "items/playercard_title", "category": "player-card", "tags": ["title"]},
+    {"match": "items/cust_heads", "category": "body"},
+    {"match": "items/cust_eyebrows", "category": "body"},
+    {"match": "items/cust_face", "category": "body"},
+    {"match": "items/cust_colors", "category": "body"},
+    {"match": "items/cust_bodies", "category": "body"},
+    {"match": "items/bk", "category": "build-kit"},
+    {"match": "items/comm_", "category": "communication"}
+  ],
+  "default": {"category": "other"},
+  "thumbnails": {
+    "small": "^thumbnail/(tool|pcard)/(?!.*_lrg$)",
+    "large": "^thumbnail/(tool|pcard)/.*_lrg$",
+    "type": "TextureAsset"
+  },
+  "nameFields": ["DisplayName", "CustomizationItemId"],
+  "nameStripTokens": ["own", "gen", "generic"],
+  "nameKindWords": ["bottom", "top", "shoe", "headwear", "eyewear", "outfit", "sock", "deck", "sticker", "truck", "custhair", "custeye", "tattoo", "costume", "pcard", "rctn", "fltr", "comm", "wheelcolor", "sb", "handwear", "custbody", "bk"]
+}

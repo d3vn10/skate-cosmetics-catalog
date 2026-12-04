@@ -178,8 +178,15 @@ function syncFilterControls() {
   document.querySelectorAll('[data-tag]').forEach(cb => { cb.checked = filters.tags.has(cb.dataset.tag); });
 }
 
+// Large catalogs render in pages; the limit resets whenever the filters change.
+const GRID_PAGE = 120;
+let gridLimit = GRID_PAGE;
+let gridKey = '';
+
 function renderGrid() {
   if (viewPage !== 'browse') return;
+  const key = JSON.stringify({ ...filters, tags: [...filters.tags].sort() });
+  if (key !== gridKey) { gridKey = key; gridLimit = GRID_PAGE; }
   const tabs = [{ id: 'all', name: 'All' }, ...catalog.categories];
   const countFor = id => id === 'all'
     ? catalog.items.length
@@ -195,8 +202,12 @@ function renderGrid() {
   document.getElementById('result-count').textContent =
     `${items.length} of ${catalog.items.length} items`;
 
+  const shown = items.slice(0, gridLimit);
+  const more = items.length > shown.length
+    ? `<div class="empty"><button type="button" class="ghost" data-action="more-items">Show more (${items.length - shown.length} left)</button></div>`
+    : '';
   document.getElementById('grid').innerHTML = items.length
-    ? items.map(cardHTML).join('')
+    ? shown.map(cardHTML).join('') + more
     : `<div class="empty">No items match these filters.
          <button type="button" class="ghost" data-action="reset-filters">Reset filters</button></div>`;
 }
@@ -501,6 +512,7 @@ function wireEvents() {
     if (tab) { filters.category = tab.dataset.cat; renderGrid(); return; }
 
     if (e.target.closest('[data-action="reset-filters"]')) { resetFilters(); return; }
+    if (e.target.closest('[data-action="more-items"]')) { gridLimit += GRID_PAGE; renderGrid(); return; }
     if (e.target.id === 'f-reset') { resetFilters(); return; }
 
     const act = e.target.closest('[data-act]');

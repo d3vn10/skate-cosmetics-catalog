@@ -1,0 +1,84 @@
+import json, subprocess, sys, tempfile, unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+TOOL = ROOT / 'tools' / 'import_game_catalog.py'
+
+
+def game_item(path, item_type='DelMarCustomizationItemData', fields=None, refs=()):
+    return {'path': path, 'item_type': item_type, 'fields': fields or {},
+            'references': [{'name': n, 'type': 'TextureAsset', 'depth': 2, 'via': '',
+                            'texture': {'width': w, 'height': w}} for n, w in refs]}
+
+
+class ImportTest(unittest.TestCase):
+    def run_tool(self, cats, links=None, overrides=None, manifest=None):
+        d = Path(tempfile.mkdtemp())
+        args = [sys.executable, '-I', str(TOOL), '--manifest', str(d / 'm.json'), '--out', str(d / 'out.json')]
+        (d / 'm.json').write_text(json.dumps(manifest or {
+            'game': {'notes': 'x'}, 'categories': [{'id': 'tops', 'name': 'Tops'}],
+            'rarities': [{'id': 'unconfirmed', 'name': 'Unconfirmed'}],
+            'items': [{'id': 'tops_curated', 'name': 'Curated Tee', 'category': 'tops', 'rarity': 'unconfirmed', 'price': None}]}))
+        for label, items in cats:
+            (d / f'{label}.json').write_text(json.dumps({'items': items}))
+            args += ['--catalog', f'{label}={d / (label + ".json")}']
+        if links:
+            (d / 'l.json').write_text(json.dumps(links)); args += ['--links', str(d / 'l.json')]
+        if overrides:
+            (d / 'o.json').write_text(json.dumps(overrides)); args += ['--overrides', str(d / 'o.json')]
+        r = subprocess.run(args, capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return json.loads((d / 'out.json').read_text()), d, args
+
+    def test_merge_categories_names_thumbs(self):
+        a = [game_item('items/cust_tops/own_gen_shirt_cropcrewneck_00001')]
+        b = a + [
+            game_item('items/cust_tops/own_gen_shirt_cropcrewneck_00002'),
+            game_item('items/cust_socks/own_sock_adidas_midcalfmedium_00001',
+                      refs=[('thumbnail/tool/own_sock_adidas_midcalfmedium_00001', 256),
+                            ('thumbnail/tool/own_sock_adidas_midcalfmedium_00001_lrg', 768)]),
+            game_item('items/bkrails/own_bkrails_x_00001', 'BuildKitItemData', {'DisplayName': 'flatrail'})]
+        out, *_ = self.run_tool([('60929', a), ('61013', b)])
+        items = {i['gamePath']: i for i in out['items'] if 'gamePath' in i}
+        self.assertEqual(len(out['items']), 5)
+        self.assertEqual(out['items'][0]['id'], 'tops_curated')
+        sock = items['items/cust_socks/own_sock_adidas_midcalfmedium_00001']
+        self.assertEqual(sock['category'], 'socks')
+        self.assertEqual(sock['name'], 'Adidas Midcalfmedium')
+        self.assertEqual(sock['gameThumb'], 'thumbnail/tool/own_sock_adidas_midcalfmedium_00001')
+        self.assertTrue(sock['gameThumbLarge'].endswith('_lrg'))
+        self.assertIn('only-in-61013', sock['tags'])
+        self.assertEqual(sock['rarity'], 'unconfirmed'); self.assertIsNone(sock['price'])
+        self.assertEqual(items['items/bkrails/own_bkrails_x_00001']['name'], 'Flatrail')
+        self.assertEqual(items['items/bkrails/own_bkrails_x_00001']['nameSource'], 'game')
+        t1 = items['items/cust_tops/own_gen_shirt_cropcrewneck_00001']
+        self.assertEqual(t1['name'], 'Shirt Cropcrewneck (1)')   # duplicate names get the variant number
+        self.assertEqual(t1['gameBuilds'], ['60929', '61013'])
+        self.assertTrue(any(c['id'] == 'socks' for c in out['categories']))
+
+    def test_idempotent_links_overrides(self):
+        a = [game_item('items/cust_tops/own_gen_shirt_a_00001')]
+        out, d, args = self.run_tool([('61013', a)], links={'tops_curated': 'items/cust_tops/own_gen_shirt_a_00001'},
+                                     overrides={})
+        self.assertEqual(len(out['items']), 1)
+        self.assertEqual(out['items'][0]['origin'], 'curated-linked')
+        # re-run on its own output: same result, no duplicates; then drop the link and a game item appears
+        args2 = [x if x != str(d / 'm.json') else str(d / 'out.json') for x in args]
+        subprocess.run(args2, check=True, capture_output=True)
+        again = json.loads((d / 'out.json').read_text())
+        self.assertEqual(len(again['items']), 1)
+        i = args2.index('--links'); del args2[i:i + 2]
+        subprocess.run(args2, check=True, capture_output=True)
+        final = json.loads((d / 'out.json').read_text())
+        self.assertEqual(len(final['items']), 2)
+        self.assertNotIn('gamePath', final['items'][0])
+
+    def test_override_sets_fields(self):
+        p = 'items/cust_hats/own_headwearcostume_gen_hatdemon_00001'
+        out, *_ = self.run_tool([('61013', [game_item(p)])], overrides={p: {'name': 'Demon Hat', 'rarity': 'epic', 'price': 900}})
+        it = [i for i in out['items'] if i.get('gamePath') == p][0]
+        self.assertEqual((it['name'], it['rarity'], it['price']), ('Demon Hat', 'epic', 900))
+
+
+if __name__ == '__main__':
+    unittest.main()

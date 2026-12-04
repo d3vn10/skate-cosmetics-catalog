@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cosmetics Catalog</title>
+  <link rel="stylesheet" href="css/site.css">
+  <script type="module" src="https://unpkg.com/@google/model-viewer@3.4.0/dist/model-viewer.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#/" id="brand">Cosmetics</a>
+    <nav class="nav" aria-label="Main">
+      <a href="#/" data-nav="browse">Browse</a>
+      <a href="#/profiles" data-nav="profiles">Profiles</a>
+    </nav>
+    <label class="profile-switch">
+      <span>Profile</span>
+      <select id="profile-select"></select>
+    </label>
+  </header>
+
+  <main id="view" class="view"></main>
+
+  <div id="modal" class="modal" hidden></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

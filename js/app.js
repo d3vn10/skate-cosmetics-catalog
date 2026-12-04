@@ -38,6 +38,10 @@ const fmtPrice = it => it.price == null
   ? '—'
   : `${it.price.toLocaleString()}${it.currency ? ' ' + it.currency : ''}`;
 
+// Only http(s) links from the manifest are rendered.
+const safeUrl = u => { try { const x = new URL(u, location.href); return /^https?:$/.test(x.protocol) ? x.href : ''; } catch { return ''; } };
+const hostOf = u => { try { return new URL(u, location.href).hostname.replace(/^www\./, ''); } catch { return u; } };
+
 const statusLabel = st => ({ owned: 'Owned', wishlist: 'Wishlist', none: 'Not owned' })[st];
 
 function toast(msg) {
@@ -267,6 +271,7 @@ function openModal(id) {
           <dt>Price</dt><dd>${esc(fmtPrice(item))}</dd>
           <dt>Source</dt><dd>${esc(item.source || '—')}</dd>
           <dt>Added</dt><dd>${esc(item.added || '—')}</dd>
+          ${safeUrl(item.sourceUrl) ? `<dt>Reference</dt><dd><a href="${esc(safeUrl(item.sourceUrl))}" target="_blank" rel="noopener noreferrer">${esc(hostOf(item.sourceUrl))}</a></dd>` : ''}
           <dt>ID</dt><dd><code>${esc(item.id)}</code></dd>
         </dl>
 

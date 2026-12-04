@@ -1,188 +1,980 @@
 {
   "game": {
-    "name": "Skate",
-    "subtitle": "Cosmetics Catalog"
+    "name": "skate.",
+    "subtitle": "Cosmetics Catalog",
+    "notes": "Item names and sources come from EA's official season posts and store listings. Per-item rarity and SVB prices are not published, so most items are marked Unconfirmed and have no price. Seasons and the skate.Pass ended on Dec 1, 2026."
   },
+  "currencies": [
+    {
+      "id": "svb",
+      "name": "San Van Bucks"
+    },
+    {
+      "id": "rip-chips",
+      "name": "Rip Chips"
+    },
+    {
+      "id": "tix",
+      "name": "Tix"
+    }
+  ],
   "categories": [
-    { "id": "hats", "name": "Hats" },
-    { "id": "outfits", "name": "Outfits" },
-    { "id": "weapons", "name": "Weapon Skins" },
-    { "id": "emotes", "name": "Emotes" }
+    {
+      "id": "decks",
+      "name": "Decks"
+    },
+    {
+      "id": "trucks",
+      "name": "Trucks"
+    },
+    {
+      "id": "wheels",
+      "name": "Wheels"
+    },
+    {
+      "id": "griptape",
+      "name": "Griptape"
+    },
+    {
+      "id": "stickers",
+      "name": "Stickers"
+    },
+    {
+      "id": "hats",
+      "name": "Hats"
+    },
+    {
+      "id": "tops",
+      "name": "Tops"
+    },
+    {
+      "id": "bottoms",
+      "name": "Bottoms"
+    },
+    {
+      "id": "shoes",
+      "name": "Shoes"
+    },
+    {
+      "id": "accessories",
+      "name": "Accessories"
+    },
+    {
+      "id": "hairstyles",
+      "name": "Hairstyles"
+    },
+    {
+      "id": "costumes",
+      "name": "Costumes"
+    },
+    {
+      "id": "tattoos",
+      "name": "Tattoos"
+    },
+    {
+      "id": "gestures",
+      "name": "Gestures"
+    },
+    {
+      "id": "player-card",
+      "name": "Player card (banners, avatars, titles)"
+    }
   ],
   "rarities": [
-    { "id": "common", "name": "Common", "color": "#9aa4b2" },
-    { "id": "rare", "name": "Rare", "color": "#3b82f6" },
-    { "id": "epic", "name": "Epic", "color": "#a855f7" },
-    { "id": "legendary", "name": "Legendary", "color": "#f59e0b" }
+    {
+      "id": "unconfirmed",
+      "name": "Unconfirmed",
+      "color": "#6b7280"
+    },
+    {
+      "id": "uncommon",
+      "name": "Uncommon",
+      "color": "#22c55e"
+    },
+    {
+      "id": "rare",
+      "name": "Rare",
+      "color": "#3b82f6"
+    },
+    {
+      "id": "epic",
+      "name": "Epic",
+      "color": "#a855f7"
+    },
+    {
+      "id": "legendary",
+      "name": "Legendary",
+      "color": "#f59e0b"
+    }
   ],
   "items": [
     {
-      "id": "hat_fedora",
-      "name": "Fedora",
-      "category": "hats",
-      "rarity": "common",
-      "price": 500,
-      "currency": "Gold",
-      "source": "Shop",
-      "added": "2026-01-10",
-      "tags": ["formal", "classic"],
-      "description": "A timeless brim for the well-dressed.",
-      "thumbnail": "assets/thumbs/hat_fedora.png",
-      "thumbnailLarge": "assets/thumbs/hat_fedora_large.png"
+      "id": "tops_fresh_green_stripes_polo",
+      "name": "Fresh Green Stripes Polo",
+      "category": "tops",
+      "rarity": "unconfirmed",
+      "price": null,
+      "currency": "",
+      "source": "skate.Pass (Standard track)",
+      "added": "2025-10-07",
+      "tags": [
+        "season-1",
+        "pass-free"
+      ],
+      "description": "",
+      "sourceUrl": "https://www.ea.com/games/skate/skate/news/skate-season-1"
     },
     {
-      "id": "hat_crown",
-      "name": "Golden Crown",
+      "id": "bottoms_beige_baggy_jorts",
+      "name": "Beige Baggy Jorts",
+      "category": "bottoms",
+      "rarity": "unconfirmed",
+      "price": null,
+      "currency": "",
+      "source": "skate.Pass (Standard track)",
+      "added": "2025-10-07",
+      "tags": [
+        "season-1",
+        "pass-free"
+      ],
+      "description": "",
+      "sourceUrl": "https://www.ea.com/games/skate/skate/news/skate-season-1"
+    },
+    {
+      "id": "shoes_prmaflo_puffletic_white",
+      "name": "PRMAFLO Puffletic White",
+      "category": "shoes",
+      "rarity": "unconfirmed",
+      "price": null,
+      "currency": "",
+      "source": "skate.Pass (Standard track)",
+      "added": "2025-10-07",
+      "tags": [
+        "season-1",
+        "pass-free"
+      ],
+      "description": "",
+      "sourceUrl": "https://www.ea.com/games/skate/skate/news/skate-season-1"
+    },
+    {
+      "id": "hats_backwards_white_baseball_cap",
+      "name": "Backwards White Baseball Cap",
       "category": "hats",
+      "rarity": "unconfirmed",
+      "price": null,
+      "currency": "",
+      "source": "skate.Pass (Standard track)",
+      "added": "2025-10-07",
+      "tags": [
+        "season-1",
+        "pass-free"
+      ],
+      "description": "",
+      "sourceUrl": "https://www.ea.com/games/skate/skate/news/skate-season-1"
+    },
+    {
+      "id": "bottoms_lucky_stripe_cargo_pants",
+      "name": "Lucky Stripe Cargo Pants",
+      "category": "bottoms",
+      "rarity": "unconfirmed",
+      "price": null,
+      "currency": "",
+      "source": "skate.Pass (Standard track)",
+      "added": "2025-10-07",
+      "tags": [
+        "season-1",
+        "pass-free"
+      ],
+      "description": "",
+      "sourceUrl": "https://www.ea.com/games/skate/skate/news/skate-season-1"
+    },
+    {
+      "id": "hats_jazz_bucket_hat",
+      "name": "Jazz Bucket Hat",
+      "category": "hats",
+      "rarity": "unconfirmed",
+      "price": null,
+      "currency": "",
+      "source": "skate.Pass (Standard track)",
+      "added": "2025-10-07",
+      "tags": [
+        "season-1",
+        "pass-free"
+      ],
+      "description": "",
+      "sourceUrl": "https://www.ea.com/games/skate/skate/news/skate-season-1"
+    },
+    {
+      "id": "tops_tie_dye_kitty_baby_tee",
+      "name": "Tie Dye Kitty Baby Tee",
+      "category": "tops",
+      "rarity": "unconfirmed",
+      "price": null,
+      "currency": "",
+      "source": "skate.Pass (Premium track)",
+      "added": "2025-10-07",
+      "tags": [
+        "season-1",
+        "pass-premium"
+      ],
+      "description": "",
+      "sourceUrl": "https://www.ea.com/games/skate/skate/news/skate-season-1"
+    },
+    {
+      "id": "tops_hesh_leather_jacket",
+      "name": "Hesh Leather Jacket",
+      "category": "tops",
       "rarity": "legendary",
-      "price": 9000,
-      "currency": "Gold",
-      "source": "Season reward",
-      "added": "2026-03-02",
-      "tags": ["royal", "season"],
-      "description": "Earned by the top 100 players of Season 3.",
-      "thumbnail": "assets/thumbs/hat_crown.png",
-      "thumbnailLarge": "assets/thumbs/hat_crown_large.png"
+      "price": null,
+      "currency": "",
+      "source": "skate.Pass (Premium track)",
+      "added": "2025-10-07",
+      "tags": [
+        "season-1",
+        "pass-premium",
+        "hesh"
+      ],
+      "description": "Shown as Legendary in EA's Hesh & Fresh preview.",
+      "sourceUrl": "https://www.ea.com/games/skate/skate/news/skate-season-1"
     },
     {
-      "id": "hat_visor",
-      "name": "Tech Visor",
+      "id": "bottoms_ripped_jeans",
+      "name": "Ripped Jeans",
+      "category": "bottoms",
+      "rarity": "unconfirmed",
+      "price": null,
+      "currency": "",
+      "source": "skate.Pass (Premium track)",
+      "added": "2025-10-07",
+      "tags": [
+        "season-1",
+        "pass-premium",
+        "hesh"
+      ],
+      "description": "",
+      "sourceUrl": "https://www.ea.com/games/skate/skate/news/skate-season-1"
+    },
+    {
+      "id": "shoes_camden_boots",
+      "name": "Camden Boots",
+      "category": "shoes",
+      "rarity": "unconfirmed",
+      "price": null,
+      "currency": "",
+      "source": "skate.Pass (Premium track)",
+      "added": "2025-10-07",
+      "tags": [
+        "season-1",
+        "pass-premium",
+        "hesh"
+      ],
+      "description": "",
+      "sourceUrl": "https://www.ea.com/games/skate/skate/news/skate-season-1"
+    },
+    {
+      "id": "costumes_livingston_costume",
+      "name": "Livingston Costume",
+      "category": "costumes",
+      "rarity": "unconfirmed",
+      "price": null,
+      "currency": "",
+      "source": "skate.Pass (Premium track)",
+      "added": "2025-10-07",
+      "tags": [
+        "season-1",
+        "pass-premium"
+      ],
+      "description": "Season 1 Premium track costume.",
+      "sourceUrl": "https://www.ea.com/games/skate/skate/news/skate-season-1"
+    },
+    {
+      "id": "wheels_sn8k_wheels",
+      "name": "SN8K Wheels",
+      "category": "wheels",
+      "rarity": "unconfirmed",
+      "price": null,
+      "currency": "",
+      "source": "skate.Pass (Standard track)",
+      "added": "2025-09-16",
+      "tags": [
+        "early-access",
+        "pass-free"
+      ],
+      "description": "",
+      "sourceUrl": "https://www.ea.com/games/skate/news/the-grind-vol-six"
+    },
+    {
+      "id": "decks_i_know_skate_fu_deck",
+      "name": "I Know Skate-Fu Deck",
+      "category": "decks",
+      "rarity": "unconfirmed",
+      "price": null,
+      "currency": "",
+      "source": "skate.Pass (Standard track)",
+      "added": "2025-09-16",
+      "tags": [
+        "early-access",
+        "pass-free"
+      ],
+      "description": "",
+      "sourceUrl": "https://www.ea.com/games/skate/news/the-grind-vol-six"
+    },
+    {
+      "id": "player-card_the_founding_founder",
+      "name": "The Founding Founder",
+      "category": "player-card",
+      "rarity": "unconfirmed",
+      "price": null,
+      "currency": "",
+      "source": "Founder's Pack",
+      "added": "2025-09-16",
+      "tags": [
+        "early-access",
+        "founders",
+        "exclusive"
+      ],
+      "description": "Title. Exclusive; no longer sold after Dec 2, 2025.",
+      "sourceUrl": "https://www.ea.com/games/skate/news/the-grind-vol-six"
+    },
+    {
+      "id": "tops_founder_s_varsity_jacket",
+      "name": "Founder's Varsity Jacket",
+      "category": "tops",
+      "rarity": "unconfirmed",
+      "price": null,
+      "currency": "",
+      "source": "Founder's Pack",
+      "added": "2025-09-16",
+      "tags": [
+        "early-access",
+        "founders",
+        "exclusive"
+      ],
+      "description": "Exclusive; no longer sold after Dec 2, 2025.",
+      "sourceUrl": "https://www.ea.com/games/skate/news/the-grind-vol-six"
+    },
+    {
+      "id": "costumes_motion_capture_suit",
+      "name": "Motion Capture Suit",
+      "category": "costumes",
+      "rarity": "unconfirmed",
+      "price": null,
+      "currency": "",
+      "source": "Founder's Pack",
+      "added": "2025-09-16",
+      "tags": [
+        "early-access",
+        "founders",
+        "mocap"
+      ],
+      "description": "",
+      "sourceUrl": "https://www.ea.com/games/skate/news/the-grind-vol-six"
+    },
+    {
+      "id": "decks_mocap_deck",
+      "name": "Mocap Deck",
+      "category": "decks",
+      "rarity": "unconfirmed",
+      "price": null,
+      "currency": "",
+      "source": "Founder's Pack",
+      "added": "2025-09-16",
+      "tags": [
+        "early-access",
+        "founders",
+        "mocap"
+      ],
+      "description": "",
+      "sourceUrl": "https://www.ea.com/games/skate/news/the-grind-vol-six"
+    },
+    {
+      "id": "wheels_mocap_wheels",
+      "name": "Mocap Wheels",
+      "category": "wheels",
+      "rarity": "unconfirmed",
+      "price": null,
+      "currency": "",
+      "source": "Founder's Pack",
+      "added": "2025-09-16",
+      "tags": [
+        "early-access",
+        "founders",
+        "mocap"
+      ],
+      "description": "Name inferred from the pack listing (\"Mocap Deck, Wheels, Trucks\").",
+      "sourceUrl": "https://www.ea.com/games/skate/news/the-grind-vol-six"
+    },
+    {
+      "id": "trucks_mocap_trucks",
+      "name": "Mocap Trucks",
+      "category": "trucks",
+      "rarity": "unconfirmed",
+      "price": null,
+      "currency": "",
+      "source": "Founder's Pack",
+      "added": "2025-09-16",
+      "tags": [
+        "early-access",
+        "founders",
+        "mocap"
+      ],
+      "description": "Name inferred from the pack listing (\"Mocap Deck, Wheels, Trucks\").",
+      "sourceUrl": "https://www.ea.com/games/skate/news/the-grind-vol-six"
+    },
+    {
+      "id": "costumes_meatman_suit",
+      "name": "Meatman Suit",
+      "category": "costumes",
+      "rarity": "unconfirmed",
+      "price": null,
+      "currency": "",
+      "source": "Founder's Deluxe Pack",
+      "added": "2025-09-16",
+      "tags": [
+        "early-access",
+        "founders",
+        "meatman"
+      ],
+      "description": "",
+      "sourceUrl": "https://www.ea.com/games/skate/news/the-grind-vol-six"
+    },
+    {
+      "id": "decks_meatman_deck",
+      "name": "Meatman Deck",
+      "category": "decks",
+      "rarity": "unconfirmed",
+      "price": null,
+      "currency": "",
+      "source": "Founder's Deluxe Pack",
+      "added": "2025-09-16",
+      "tags": [
+        "early-access",
+        "founders",
+        "meatman"
+      ],
+      "description": "",
+      "sourceUrl": "https://www.ea.com/games/skate/news/the-grind-vol-six"
+    },
+    {
+      "id": "wheels_meatman_wheels",
+      "name": "Meatman Wheels",
+      "category": "wheels",
+      "rarity": "unconfirmed",
+      "price": null,
+      "currency": "",
+      "source": "Founder's Deluxe Pack",
+      "added": "2025-09-16",
+      "tags": [
+        "early-access",
+        "founders",
+        "meatman"
+      ],
+      "description": "Name inferred from the pack listing.",
+      "sourceUrl": "https://www.ea.com/games/skate/news/the-grind-vol-six"
+    },
+    {
+      "id": "trucks_meatman_trucks",
+      "name": "Meatman Trucks",
+      "category": "trucks",
+      "rarity": "unconfirmed",
+      "price": null,
+      "currency": "",
+      "source": "Founder's Deluxe Pack",
+      "added": "2025-09-16",
+      "tags": [
+        "early-access",
+        "founders",
+        "meatman"
+      ],
+      "description": "Name inferred from the pack listing.",
+      "sourceUrl": "https://www.ea.com/games/skate/news/the-grind-vol-six"
+    },
+    {
+      "id": "shoes_vans_founders_old_skool",
+      "name": "Vans Founders Old Skool",
+      "category": "shoes",
+      "rarity": "unconfirmed",
+      "price": null,
+      "currency": "",
+      "source": "Founder's Deluxe Pack",
+      "added": "2025-09-16",
+      "tags": [
+        "early-access",
+        "founders",
+        "vans",
+        "exclusive"
+      ],
+      "description": "Deluxe exclusive; no longer sold after Dec 2, 2025.",
+      "sourceUrl": "https://www.ea.com/games/skate/news/the-grind-vol-six"
+    },
+    {
+      "id": "tops_skate_1_throwback_tee",
+      "name": "Skate 1 Throwback Tee",
+      "category": "tops",
+      "rarity": "unconfirmed",
+      "price": null,
+      "currency": "",
+      "source": "Founder's Deluxe Pack",
+      "added": "2025-09-16",
+      "tags": [
+        "early-access",
+        "founders",
+        "throwback"
+      ],
+      "description": "",
+      "sourceUrl": "https://www.ea.com/games/skate/news/the-grind-vol-six"
+    },
+    {
+      "id": "tops_skate_2_throwback_tee",
+      "name": "Skate 2 Throwback Tee",
+      "category": "tops",
+      "rarity": "unconfirmed",
+      "price": null,
+      "currency": "",
+      "source": "Founder's Deluxe Pack",
+      "added": "2025-09-16",
+      "tags": [
+        "early-access",
+        "founders",
+        "throwback"
+      ],
+      "description": "",
+      "sourceUrl": "https://www.ea.com/games/skate/news/the-grind-vol-six"
+    },
+    {
+      "id": "tops_skate_3_throwback_tee",
+      "name": "Skate 3 Throwback Tee",
+      "category": "tops",
+      "rarity": "unconfirmed",
+      "price": null,
+      "currency": "",
+      "source": "Founder's Deluxe Pack",
+      "added": "2025-09-16",
+      "tags": [
+        "early-access",
+        "founders",
+        "throwback"
+      ],
+      "description": "",
+      "sourceUrl": "https://www.ea.com/games/skate/news/the-grind-vol-six"
+    },
+    {
+      "id": "costumes_reginald_costume",
+      "name": "Reginald Costume",
+      "category": "costumes",
+      "rarity": "unconfirmed",
+      "price": null,
+      "currency": "",
+      "source": "skate.Pass (Premium track)",
+      "added": "2025-12-02",
+      "tags": [
+        "season-2",
+        "pass-premium",
+        "mascot"
+      ],
+      "description": "Reginald, the Ratty Patty mascot.",
+      "sourceUrl": "https://www.ea.com/games/skate/skate/news/skate-season-2"
+    },
+    {
+      "id": "costumes_crash_out_costume",
+      "name": "Crash Out Costume",
+      "category": "costumes",
+      "rarity": "unconfirmed",
+      "price": null,
+      "currency": "",
+      "source": "skate.Pass (Premium track)",
+      "added": "2026-03-10",
+      "tags": [
+        "season-3",
+        "pass-premium"
+      ],
+      "description": "",
+      "sourceUrl": "https://www.ea.com/id/games/skate/skate/news/skate-season-3"
+    },
+    {
+      "id": "tattoos_reaper_side",
+      "name": "Reaper Side",
+      "category": "tattoos",
+      "rarity": "unconfirmed",
+      "price": null,
+      "currency": "",
+      "source": "skate.Pass, in-game shop or Tattoo Shop",
+      "added": "2026-03-10",
+      "tags": [
+        "season-3",
+        "american-traditional"
+      ],
+      "description": "American Traditional style tattoo.",
+      "sourceUrl": "https://www.ea.com/id/games/skate/skate/news/skate-season-3"
+    },
+    {
+      "id": "tattoos_four_eyed_lady",
+      "name": "Four-Eyed Lady",
+      "category": "tattoos",
+      "rarity": "unconfirmed",
+      "price": null,
+      "currency": "",
+      "source": "skate.Pass, in-game shop or Tattoo Shop",
+      "added": "2026-03-10",
+      "tags": [
+        "season-3",
+        "american-traditional"
+      ],
+      "description": "American Traditional style tattoo.",
+      "sourceUrl": "https://www.ea.com/id/games/skate/skate/news/skate-season-3"
+    },
+    {
+      "id": "tattoos_fuzzy_scorpion",
+      "name": "Fuzzy Scorpion",
+      "category": "tattoos",
+      "rarity": "unconfirmed",
+      "price": null,
+      "currency": "",
+      "source": "skate.Pass, in-game shop or Tattoo Shop",
+      "added": "2026-03-10",
+      "tags": [
+        "season-3",
+        "diy"
+      ],
+      "description": "DIY style tattoo.",
+      "sourceUrl": "https://www.ea.com/id/games/skate/skate/news/skate-season-3"
+    },
+    {
+      "id": "shoes_nike_sb_air_force_1_low",
+      "name": "Nike SB Air Force 1 Low",
+      "category": "shoes",
+      "rarity": "unconfirmed",
+      "price": null,
+      "currency": "",
+      "source": "skate.Pass (Premium track)",
+      "added": "2026-06-02",
+      "tags": [
+        "season-4",
+        "pass-premium",
+        "nike-sb"
+      ],
+      "description": "",
+      "sourceUrl": "https://www.ea.com/games/skate/news/skate-season-4"
+    },
+    {
+      "id": "costumes_dem_bones_costume",
+      "name": "Dem Bones Costume",
+      "category": "costumes",
+      "rarity": "unconfirmed",
+      "price": null,
+      "currency": "",
+      "source": "Dem Bones Pack",
+      "added": "2026-06-02",
+      "tags": [
+        "season-4",
+        "dem-bones",
+        "skate-3"
+      ],
+      "description": "",
+      "sourceUrl": "https://www.xbox.com/en-US/games/store/skate-dem-bones-deluxe-pack/9N31BBC5MR5B"
+    },
+    {
+      "id": "decks_dem_bones_deck",
+      "name": "Dem Bones Deck",
+      "category": "decks",
+      "rarity": "unconfirmed",
+      "price": null,
+      "currency": "",
+      "source": "Dem Bones Pack",
+      "added": "2026-06-02",
+      "tags": [
+        "season-4",
+        "dem-bones",
+        "skate-3"
+      ],
+      "description": "The classic deck from Skate 3.",
+      "sourceUrl": "https://www.xbox.com/en-US/games/store/skate-dem-bones-deluxe-pack/9N31BBC5MR5B"
+    },
+    {
+      "id": "wheels_dem_wheels",
+      "name": "Dem Wheels",
+      "category": "wheels",
+      "rarity": "unconfirmed",
+      "price": null,
+      "currency": "",
+      "source": "Dem Bones Pack",
+      "added": "2026-06-02",
+      "tags": [
+        "season-4",
+        "dem-bones"
+      ],
+      "description": "",
+      "sourceUrl": "https://www.xbox.com/en-US/games/store/skate-dem-bones-deluxe-pack/9N31BBC5MR5B"
+    },
+    {
+      "id": "trucks_dem_trucks",
+      "name": "Dem Trucks",
+      "category": "trucks",
+      "rarity": "unconfirmed",
+      "price": null,
+      "currency": "",
+      "source": "Dem Bones Pack",
+      "added": "2026-06-02",
+      "tags": [
+        "season-4",
+        "dem-bones"
+      ],
+      "description": "",
+      "sourceUrl": "https://www.xbox.com/en-US/games/store/skate-dem-bones-deluxe-pack/9N31BBC5MR5B"
+    },
+    {
+      "id": "hats_cowboy_hat",
+      "name": "Cowboy Hat",
       "category": "hats",
-      "rarity": "rare",
-      "price": 1800,
-      "currency": "Gold",
-      "source": "Shop",
-      "added": "2026-02-14",
-      "tags": ["sci-fi"],
+      "rarity": "unconfirmed",
+      "price": null,
+      "currency": "",
+      "source": "Dem Bones Deluxe Pack (Cowboy set)",
+      "added": "2026-06-02",
+      "tags": [
+        "season-4",
+        "dem-bones",
+        "cowboy"
+      ],
       "description": "",
-      "thumbnail": "assets/thumbs/hat_visor.png",
-      "thumbnailLarge": "assets/thumbs/hat_visor_large.png"
+      "sourceUrl": "https://www.xbox.com/en-US/games/store/skate-dem-bones-deluxe-pack/9N31BBC5MR5B"
     },
     {
-      "id": "outfit_ranger",
-      "name": "Ranger Jacket",
-      "category": "outfits",
-      "rarity": "rare",
-      "price": 1500,
-      "currency": "Gold",
-      "source": "Shop",
-      "added": "2026-02-01",
-      "tags": ["outdoor", "casual"],
+      "id": "tops_cowboy_button_up",
+      "name": "Cowboy Button Up",
+      "category": "tops",
+      "rarity": "unconfirmed",
+      "price": null,
+      "currency": "",
+      "source": "Dem Bones Deluxe Pack (Cowboy set)",
+      "added": "2026-06-02",
+      "tags": [
+        "season-4",
+        "dem-bones",
+        "cowboy"
+      ],
       "description": "",
-      "thumbnail": "assets/thumbs/outfit_ranger.png",
-      "thumbnailLarge": "assets/thumbs/outfit_ranger_large.png"
+      "sourceUrl": "https://www.xbox.com/en-US/games/store/skate-dem-bones-deluxe-pack/9N31BBC5MR5B"
     },
     {
-      "id": "outfit_void",
-      "name": "Void Walker Set",
-      "category": "outfits",
-      "rarity": "epic",
-      "price": 4200,
-      "currency": "Gold",
-      "source": "Event",
-      "added": "2026-04-18",
-      "tags": ["sci-fi", "dark"],
-      "description": "Limited event set. Returns next winter.",
-      "thumbnail": "assets/thumbs/outfit_void.png",
-      "thumbnailLarge": "assets/thumbs/outfit_void_large.png"
-    },
-    {
-      "id": "outfit_starter",
-      "name": "Starter Tunic",
-      "category": "outfits",
-      "rarity": "common",
-      "price": 0,
-      "currency": "Gold",
-      "source": "Free",
-      "added": "2025-11-01",
-      "tags": ["starter"],
-      "description": "Given to every new account.",
-      "thumbnail": "assets/thumbs/outfit_starter.png",
-      "thumbnailLarge": "assets/thumbs/outfit_starter_large.png"
-    },
-    {
-      "id": "weapon_dragon_blade",
-      "name": "Dragonscale Blade",
-      "category": "weapons",
-      "rarity": "epic",
-      "price": 3600,
-      "currency": "Gold",
-      "source": "Shop",
-      "added": "2026-05-06",
-      "tags": ["fantasy", "dark"],
+      "id": "bottoms_blue_cowboy_jeans",
+      "name": "Blue Cowboy Jeans",
+      "category": "bottoms",
+      "rarity": "unconfirmed",
+      "price": null,
+      "currency": "",
+      "source": "Dem Bones Deluxe Pack (Cowboy set)",
+      "added": "2026-06-02",
+      "tags": [
+        "season-4",
+        "dem-bones",
+        "cowboy"
+      ],
       "description": "",
-      "thumbnail": "assets/thumbs/weapon_dragon_blade.png",
-      "thumbnailLarge": "assets/thumbs/weapon_dragon_blade_large.png"
+      "sourceUrl": "https://www.xbox.com/en-US/games/store/skate-dem-bones-deluxe-pack/9N31BBC5MR5B"
     },
     {
-      "id": "weapon_rust_rifle",
-      "name": "Rusted Rifle",
-      "category": "weapons",
-      "rarity": "common",
-      "price": 400,
-      "currency": "Gold",
-      "source": "Shop",
-      "added": "2025-12-12",
-      "tags": ["worn"],
+      "id": "shoes_beige_work_boots",
+      "name": "Beige Work Boots",
+      "category": "shoes",
+      "rarity": "unconfirmed",
+      "price": null,
+      "currency": "",
+      "source": "Dem Bones Deluxe Pack (Cowboy set)",
+      "added": "2026-06-02",
+      "tags": [
+        "season-4",
+        "dem-bones",
+        "cowboy"
+      ],
       "description": "",
-      "thumbnail": "assets/thumbs/weapon_rust_rifle.png",
-      "thumbnailLarge": "assets/thumbs/weapon_rust_rifle_large.png"
+      "sourceUrl": "https://www.xbox.com/en-US/games/store/skate-dem-bones-deluxe-pack/9N31BBC5MR5B"
     },
     {
-      "id": "weapon_neon_bow",
-      "name": "Neon Bow",
-      "category": "weapons",
-      "rarity": "rare",
-      "price": 2100,
-      "currency": "Gold",
-      "source": "Crate",
-      "added": "2026-03-20",
-      "tags": ["sci-fi"],
+      "id": "decks_home_on_the_range_deck",
+      "name": "Home on the Range Deck",
+      "category": "decks",
+      "rarity": "unconfirmed",
+      "price": null,
+      "currency": "",
+      "source": "Dem Bones Deluxe Pack (Cowboy set)",
+      "added": "2026-06-02",
+      "tags": [
+        "season-4",
+        "dem-bones",
+        "cowboy"
+      ],
       "description": "",
-      "thumbnail": "assets/thumbs/weapon_neon_bow.png",
-      "thumbnailLarge": "assets/thumbs/weapon_neon_bow_large.png"
+      "sourceUrl": "https://www.xbox.com/en-US/games/store/skate-dem-bones-deluxe-pack/9N31BBC5MR5B"
     },
     {
-      "id": "emote_wave",
-      "name": "Friendly Wave",
-      "category": "emotes",
-      "rarity": "common",
-      "price": 150,
-      "currency": "Gold",
-      "source": "Shop",
-      "added": "2025-11-01",
-      "tags": ["social"],
+      "id": "wheels_rattler_wheels",
+      "name": "Rattler Wheels",
+      "category": "wheels",
+      "rarity": "unconfirmed",
+      "price": null,
+      "currency": "",
+      "source": "Dem Bones Deluxe Pack (Cowboy set)",
+      "added": "2026-06-02",
+      "tags": [
+        "season-4",
+        "dem-bones",
+        "cowboy"
+      ],
       "description": "",
-      "thumbnail": "assets/thumbs/emote_wave.png",
-      "thumbnailLarge": "assets/thumbs/emote_wave_large.png"
+      "sourceUrl": "https://www.xbox.com/en-US/games/store/skate-dem-bones-deluxe-pack/9N31BBC5MR5B"
     },
     {
-      "id": "emote_dance",
-      "name": "Victory Dance",
-      "category": "emotes",
-      "rarity": "epic",
-      "price": 2800,
-      "currency": "Gold",
-      "source": "Battle pass",
-      "added": "2026-06-01",
-      "tags": ["social", "victory"],
-      "description": "Unlocks at battle pass tier 40.",
-      "thumbnail": "assets/thumbs/emote_dance.png",
-      "thumbnailLarge": "assets/thumbs/emote_dance_large.png"
-    },
-    {
-      "id": "emote_salute",
-      "name": "Salute",
-      "category": "emotes",
-      "rarity": "legendary",
-      "price": 6500,
-      "currency": "Gold",
-      "source": "Event",
-      "added": "2026-07-04",
-      "tags": ["social", "military"],
+      "id": "trucks_longhorn_rattler_trucks",
+      "name": "Longhorn Rattler Trucks",
+      "category": "trucks",
+      "rarity": "unconfirmed",
+      "price": null,
+      "currency": "",
+      "source": "Dem Bones Deluxe Pack (Cowboy set)",
+      "added": "2026-06-02",
+      "tags": [
+        "season-4",
+        "dem-bones",
+        "cowboy"
+      ],
       "description": "",
-      "thumbnail": "assets/thumbs/emote_salute.png",
-      "thumbnailLarge": "assets/thumbs/emote_salute_large.png"
+      "sourceUrl": "https://www.xbox.com/en-US/games/store/skate-dem-bones-deluxe-pack/9N31BBC5MR5B"
+    },
+    {
+      "id": "tops_thrasher_black_longsleeve",
+      "name": "Thrasher Black Longsleeve",
+      "category": "tops",
+      "rarity": "unconfirmed",
+      "price": null,
+      "currency": "",
+      "source": "Thrasher Starter Pack ($5 USD)",
+      "added": "2026-06-02",
+      "tags": [
+        "season-4",
+        "thrasher",
+        "starter-pack"
+      ],
+      "description": "",
+      "sourceUrl": "https://www.ea.com/games/skate/news/skate-season-4"
+    },
+    {
+      "id": "bottoms_thrasher_blue_shorts",
+      "name": "Thrasher Blue Shorts",
+      "category": "bottoms",
+      "rarity": "unconfirmed",
+      "price": null,
+      "currency": "",
+      "source": "Thrasher Starter Pack ($5 USD)",
+      "added": "2026-06-02",
+      "tags": [
+        "season-4",
+        "thrasher",
+        "starter-pack"
+      ],
+      "description": "",
+      "sourceUrl": "https://www.ea.com/games/skate/news/skate-season-4"
+    },
+    {
+      "id": "decks_thrasher_pharaoh_deck",
+      "name": "Thrasher Pharaoh Deck",
+      "category": "decks",
+      "rarity": "unconfirmed",
+      "price": null,
+      "currency": "",
+      "source": "Thrasher Starter Pack ($5 USD)",
+      "added": "2026-06-02",
+      "tags": [
+        "season-4",
+        "thrasher",
+        "starter-pack"
+      ],
+      "description": "",
+      "sourceUrl": "https://www.ea.com/games/skate/news/skate-season-4"
+    },
+    {
+      "id": "costumes_sumo_suit",
+      "name": "Sumo Suit",
+      "category": "costumes",
+      "rarity": "unconfirmed",
+      "price": null,
+      "currency": "",
+      "source": "skate.Pass (Premium track)",
+      "added": "2026-09-08",
+      "tags": [
+        "season-5",
+        "pass-premium"
+      ],
+      "description": "",
+      "sourceUrl": "https://www.ea.com/games/skate/news/skate-season-5"
+    },
+    {
+      "id": "hats_vans_x_skate_bucket_hat",
+      "name": "Vans x skate. Bucket Hat",
+      "category": "hats",
+      "rarity": "unconfirmed",
+      "price": null,
+      "currency": "",
+      "source": "Vans Starter Pack ($4.99 USD)",
+      "added": "2026-09-08",
+      "tags": [
+        "season-5",
+        "vans",
+        "starter-pack"
+      ],
+      "description": "",
+      "sourceUrl": "https://www.ea.com/games/skate/news/skate-season-5"
+    },
+    {
+      "id": "tops_vans_x_skate_jersey",
+      "name": "Vans x skate. Jersey",
+      "category": "tops",
+      "rarity": "unconfirmed",
+      "price": null,
+      "currency": "",
+      "source": "Vans Starter Pack ($4.99 USD)",
+      "added": "2026-09-08",
+      "tags": [
+        "season-5",
+        "vans",
+        "starter-pack"
+      ],
+      "description": "",
+      "sourceUrl": "https://www.ea.com/games/skate/news/skate-season-5"
+    },
+    {
+      "id": "bottoms_vans_x_skate_jeans",
+      "name": "Vans x skate. Jeans",
+      "category": "bottoms",
+      "rarity": "unconfirmed",
+      "price": null,
+      "currency": "",
+      "source": "Vans Starter Pack ($4.99 USD)",
+      "added": "2026-09-08",
+      "tags": [
+        "season-5",
+        "vans",
+        "starter-pack"
+      ],
+      "description": "",
+      "sourceUrl": "https://www.ea.com/games/skate/news/skate-season-5"
+    },
+    {
+      "id": "shoes_vans_rowan_23",
+      "name": "Vans Rowan 23",
+      "category": "shoes",
+      "rarity": "unconfirmed",
+      "price": null,
+      "currency": "",
+      "source": "Vans Starter Pack ($4.99 USD)",
+      "added": "2026-09-08",
+      "tags": [
+        "season-5",
+        "vans",
+        "starter-pack"
+      ],
+      "description": "",
+      "sourceUrl": "https://www.ea.com/games/skate/news/skate-season-5"
     }
   ]
 }

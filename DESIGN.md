@@ -60,3 +60,14 @@ All colors, fonts, sizes and motion timing are CSS variables. `site.css` only re
 - `seasons[]`: `{id, name, finalReward}`. `finalReward` is an item id whose art fills the scout badge.
 - `items[].addedIn`: the patch or build the item was added in. Defaults to the earliest of `gameBuilds`. Items are never removed, so this is the only build shown.
 - Filters are `FACETS` in `js/catalog.js`; groups are `GROUPS`.
+
+## Section isolation
+
+Apparel, Deck, Build kit and Profile are separate catalogs. On a section page nothing from another section appears:
+
+- Grid items, filter and facet values, counts, sub-type rows and the Q/E row come only from that section.
+- The section switcher is the top nav. The group row (with per-section counts) shows only on the All page.
+- Search from a section page stays in that section. Search from home or the collection is global.
+- "More from <set>" on an item page stays in the item's section. "More <category>" already does.
+
+Cross-section views are allowed only where they belong: home (quick finds, section tiles), the collection and rewards overviews, and bundle or pack pages whose items span sections. Any new view must state which kind it is.

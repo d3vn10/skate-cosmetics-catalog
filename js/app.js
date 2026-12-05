@@ -1,28 +1,28 @@
-import { loadCatalog, queryItems, SORTS } from './catalog.js';
+import {
+  loadCatalog, GROUPS, groupOf, queryItems, facetCounts, facetValues, FACETS, SORTS,
+  emptyFilters, filtersFromParams, filtersToParams, activeFilterCount,
+} from './catalog.js';
 import { ProfileStore } from './store.js';
+import { iconSVG } from './icons.js';
 
 const store = new ProfileStore();
 const view = document.getElementById('view');
-const modal = document.getElementById('modal');
 const profileSelect = document.getElementById('profile-select');
+const navSearch = document.getElementById('nav-search');
 const toastEl = document.getElementById('toast');
 
 let catalog = null;
-let modalId = null;
-let lastFocus = null;
+let filters = emptyFilters();
 let toastTimer = null;
-let viewPage = null; // which page's markup is currently in #view
+let viewPage = null;       // which page's markup is in #view
+let navCount = 0;          // in-app navigations, so "Back" knows whether history.back() stays on the site
+let browseState = null;    // {items, shown, observer} for the grid currently on screen
+let savedBrowse = null;    // {hash, y, shown} to restore when coming back from an item
+let lastBrowseHash = '#/';
 
-const filters = {
-  search: '',
-  category: 'all',
-  rarity: 'all',
-  status: 'all',
-  minPrice: '',
-  maxPrice: '',
-  tags: new Set(),
-  sort: 'name',
-};
+const CHUNK = 60;          // cards appended per infinite-scroll step
+const ctx = { statusOf: id => store.status(id) };
+const setFacet = FACETS.find(f => f.key === 'set');
 
 // ---------- helpers ----------
 
@@ -30,19 +30,11 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 }[c]));
 
-const hueOf = str => [...str].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
-
-const initialsOf = name => name.split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase();
-
-const fmtPrice = it => it.price == null
-  ? '—'
-  : `${it.price.toLocaleString()}${it.currency ? ' ' + it.currency : ''}`;
-
-// Only http(s) links from the manifest are rendered.
+const fmtPrice = it => it.price == null ? '—' : `${it.price.toLocaleString()}${it.currency ? ' ' + it.currency : ''}`;
 const safeUrl = u => { try { const x = new URL(u, location.href); return /^https?:$/.test(x.protocol) ? x.href : ''; } catch { return ''; } };
 const hostOf = u => { try { return new URL(u, location.href).hostname.replace(/^www\./, ''); } catch { return u; } };
-
 const statusLabel = st => ({ owned: 'Owned', wishlist: 'Wishlist', none: 'Not owned' })[st];
+const browseHref = params => '#/' + (params ? '?' + new URLSearchParams(params) : '');
 
 function toast(msg) {
   toastEl.textContent = msg;
@@ -51,351 +43,349 @@ function toast(msg) {
   toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1800);
 }
 
-function placeholderHTML(id, name, extraClass = '') {
-  return `<div class="placeholder ${extraClass}" style="--ph-hue:${hueOf(id)}" aria-hidden="true">
-    <span>${esc(initialsOf(name))}</span></div>`;
-}
-
-// Missing images (e.g. thumbnails not exported yet) swap to a generated placeholder.
-function onImgError(e) {
-  const img = e.target;
-  if (img.tagName !== 'IMG' || !img.dataset.seed) return;
-  const wrap = document.createElement('div');
-  wrap.innerHTML = placeholderHTML(img.dataset.seed, img.dataset.name || '', img.dataset.phClass || '');
-  img.replaceWith(wrap.firstElementChild);
-}
-
-function imgHTML(item, src, { cls = '', phClass = '', eager = false } = {}) {
-  if (!src) return placeholderHTML(item.id, item.name, phClass);
-  return `<img src="${esc(src)}" alt="${esc(item.name)}" class="${cls}"
-    ${eager ? '' : 'loading="lazy"'} data-seed="${esc(item.id)}" data-name="${esc(item.name)}"
-    data-ph-class="${esc(phClass)}">`;
-}
+// Item art: a real image when the manifest has one, otherwise the category glyph on the card gradient.
+const artHTML = it => `${iconSVG(it.category)}${it.thumbnail ? `<img src="${esc(it.thumbnail)}" alt="" loading="lazy">` : ''}`;
+document.addEventListener('error', e => {
+  if (e.target.tagName === 'IMG' && e.target.closest('.art, .stage')) e.target.remove();
+}, true);
 
 // ---------- routing ----------
 
 function route() {
-  const [page = 'browse', ...rest] = location.hash.replace(/^#\/?/, '').split('/');
-  return { page: page || 'browse', arg: rest.join('/') };
+  const raw = location.hash.replace(/^#/, '');
+  const [path, query = ''] = raw.split('?');
+  const [page = '', ...rest] = path.replace(/^\//, '').split('/');
+  return { page: page || 'browse', arg: decodeURIComponent(rest.join('/')), params: new URLSearchParams(query) };
 }
 
 function render() {
-  const { page, arg } = route();
+  const { page, arg, params } = route();
   document.querySelectorAll('[data-nav]').forEach(a => {
     const active = a.dataset.nav === (page === 'profiles' ? 'profiles' : 'browse');
     a.classList.toggle('active', active);
     a.toggleAttribute('aria-current', active);
   });
+  document.body.classList.remove('filters-open');
+  if (viewPage === 'browse' && (page === 'profiles' || page === 'item')) leaveBrowse();
+  if (page === 'profiles' || page === 'item') navSearch.value = '';
 
   if (page === 'profiles') renderProfiles();
-  else renderBrowse();
-
-  if (page === 'item' && arg) openModal(arg);
-  else hideModal();
+  else if (page === 'item' && arg) renderItem(arg);
+  else {
+    filters = filtersFromParams(params);
+    navSearch.value = filters.search;
+    renderBrowse();
+  }
 }
 
-// ---------- browse page ----------
+function leaveBrowse() {
+  if (browseState) {
+    savedBrowse = { hash: lastBrowseHash, y: window.scrollY, shown: browseState.shown };
+    browseState.observer?.disconnect();
+    browseState = null;
+  }
+  viewPage = null;
+}
+
+function syncUrl() {
+  const p = filtersToParams(filters).toString();
+  const hash = '#/' + (p ? '?' + p : '');
+  lastBrowseHash = hash;
+  if (location.hash !== hash) history.replaceState(null, '', hash);
+}
+
+// ---------- browse ----------
 
 function renderBrowse() {
+  lastBrowseHash = location.hash || '#/';
   if (viewPage !== 'browse') {
     viewPage = 'browse';
     view.innerHTML = `
+      <div class="page-head">
+        <h1 class="script-title" id="b-title">Cosmetics</h1>
+        <div class="meta" id="b-meta"></div>
+      </div>
       <div class="browse">
-        <aside class="filters" aria-label="Filters">
-          <h2 class="filters-title">Filters</h2>
-
-          <div class="field">
-            <label for="f-search">Search</label>
-            <input id="f-search" type="search" placeholder="Name, id or tag" autocomplete="off">
+        <aside class="filters" id="filters" aria-label="Filters"></aside>
+        <section aria-label="Cosmetics">
+          <div class="group-tabs" id="group-tabs" role="tablist" aria-label="Category groups"></div>
+          <div class="cat-row">
+            <kbd class="key" title="Previous category">Q</kbd>
+            <div id="cat-tabs" class="cat-tabs" role="tablist" aria-label="Categories"></div>
+            <kbd class="key" title="Next category">E</kbd>
           </div>
-
-          <div class="field">
-            <label for="f-status">Status for <strong id="f-profile-name"></strong></label>
-            <select id="f-status">
-              <option value="all">Any</option>
-              <option value="owned">Owned</option>
-              <option value="wishlist">Wishlist</option>
-              <option value="none">Not owned</option>
-            </select>
+          <div class="toolbar">
+            <button type="button" class="btn ghost filter-toggle" data-action="open-filters">Filters <span id="filter-badge"></span></button>
+            <span class="count" id="b-count" aria-live="polite"></span>
+            <label class="sort">
+              <span class="muted">Sort</span>
+              <select id="f-sort">${Object.entries(SORTS).map(([k, s]) => `<option value="${k}">${esc(s.label)}</option>`).join('')}</select>
+            </label>
           </div>
-
-          <div class="field">
-            <label for="f-rarity">Rarity</label>
-            <select id="f-rarity">
-              <option value="all">Any</option>
-              ${catalog.rarities.map(r => `<option value="${esc(r.id)}">${esc(r.name)}</option>`).join('')}
-            </select>
+          <div class="chips" id="chips"></div>
+          <div class="grid-box">
+            <div id="grid" class="grid"></div>
+            <div id="sentinel" class="sentinel"></div>
           </div>
-
-          <div class="field">
-            <span class="label">Price</span>
-            <div class="row">
-              <input id="f-min" type="number" min="0" placeholder="Min" aria-label="Minimum price">
-              <input id="f-max" type="number" min="0" placeholder="Max" aria-label="Maximum price">
-            </div>
-          </div>
-
-          ${catalog.tags.length ? `
-          <fieldset class="field">
-            <legend>Tags <small>(must match all)</small></legend>
-            <div class="chip-list">
-              ${catalog.tags.map(t => `
-                <label class="chip"><input type="checkbox" data-tag="${esc(t)}"><span>${esc(t)}</span></label>
-              `).join('')}
-            </div>
-          </fieldset>` : ''}
-
-          <div class="field">
-            <label for="f-sort">Sort by</label>
-            <select id="f-sort">
-              ${Object.entries(SORTS).map(([k, s]) => `<option value="${k}">${esc(s.label)}</option>`).join('')}
-            </select>
-          </div>
-
-          <button id="f-reset" class="ghost" type="button">Reset filters</button>
-        </aside>
-
-        <section class="catalog" aria-label="Cosmetics">
-          <div id="cat-tabs" class="tabs" role="tablist" aria-label="Categories"></div>
-          <div class="result-meta" id="result-count" aria-live="polite"></div>
-          <div id="grid" class="grid"></div>
         </section>
       </div>`;
+    buildFilterPanels();
+    buildCatTabs();
   }
-  syncFilterControls();
-  renderGrid();
+  updateBrowse();
 }
 
-function syncFilterControls() {
-  const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
-  set('f-search', filters.search);
-  set('f-status', filters.status);
-  set('f-rarity', filters.rarity);
-  set('f-min', filters.minPrice);
-  set('f-max', filters.maxPrice);
-  set('f-sort', filters.sort);
-  document.getElementById('f-profile-name').textContent = store.active.name;
-  document.querySelectorAll('[data-tag]').forEach(cb => { cb.checked = filters.tags.has(cb.dataset.tag); });
+// Two rows: group pills (Board, Apparel, ...) then icon tabs for the categories in that group.
+function buildCatTabs() {
+  const g = filters.category !== 'all' ? groupOf(filters.category) : filters.group;
+  const groups = [{ id: 'all', name: 'All' }, ...GROUPS];
+  document.getElementById('group-tabs').innerHTML = groups.map(x => {
+    const n = x.id === 'all' ? catalog.items.length : catalog.items.filter(i => groupOf(i.category) === x.id).length;
+    return `<button type="button" role="tab" class="group-tab" data-group="${x.id}" aria-selected="${x.id === g}">${esc(x.name)} <small>${n.toLocaleString()}</small></button>`;
+  }).join('');
+  const cats = g === 'all' ? catalog.categories : catalog.categories.filter(c => groupOf(c.id) === g);
+  const tabs = [{ id: 'all', short: 'All' }, ...cats];
+  document.getElementById('cat-tabs').innerHTML = tabs.map(c => {
+    const n = c.id === 'all' ? (g === 'all' ? catalog.items.length : catalog.items.filter(i => groupOf(i.category) === g).length) : (catalog.catCounts.get(c.id) || 0);
+    return `<button type="button" role="tab" class="cat-tab" data-cat="${esc(c.id)}" title="${esc(c.short)} (${n})" aria-label="${esc(c.short)}, ${n} items">
+      ${iconSVG(c.id === 'all' ? (g === 'all' ? 'all' : cats[0].id) : c.id)}<span class="cat-label">${esc(c.short)}</span></button>`;
+  }).join('');
+  document.getElementById('cat-tabs').dataset.group = g;
 }
 
-// Large catalogs render in pages; the limit resets whenever the filters change.
-const GRID_PAGE = 120;
-let gridLimit = GRID_PAGE;
-let gridKey = '';
+// One panel per facet that has at least two possible values.
+function buildFilterPanels() {
+  const html = FACETS.map(fc => {
+    const vals = facetValues(catalog.items, fc, ctx, catalog);
+    if (vals.length < 2 && !fc.perProfile) return '';
+    return `<section class="panel" data-panel="${fc.key}">
+      <h2>${esc(fc.label)}${fc.perProfile ? ' <small id="f-profile-name"></small>' : ''}</h2>
+      <div class="opts">${vals.map(v => `
+        <label class="opt" data-val="${esc(v)}">
+          <input type="checkbox" data-facet="${fc.key}" value="${esc(v)}">
+          <span class="lbl">${esc(fc.name(v, catalog))}</span><span class="n"></span>
+        </label>`).join('')}</div>
+    </section>`;
+  }).join('');
+  document.getElementById('filters').innerHTML = `
+    <div class="panel-actions">
+      <button type="button" class="btn ghost" data-action="clear-filters">Clear all</button>
+      <button type="button" class="btn close-filters" data-action="close-filters">Show results</button>
+    </div>${html}`;
+}
 
-function renderGrid() {
-  if (viewPage !== 'browse') return;
-  const key = JSON.stringify({ ...filters, tags: [...filters.tags].sort() });
-  if (key !== gridKey) { gridKey = key; gridLimit = GRID_PAGE; }
-  const tabs = [{ id: 'all', name: 'All' }, ...catalog.categories];
-  const countFor = id => id === 'all'
-    ? catalog.items.length
-    : catalog.items.filter(i => i.category === id).length;
+function updateBrowse() {
+  const items = queryItems(catalog.items, filters, ctx);
+  const counts = facetCounts(catalog.items, filters, ctx);
 
-  document.getElementById('cat-tabs').innerHTML = tabs.map(c => `
-    <button type="button" role="tab" class="tab" data-cat="${esc(c.id)}"
-      aria-selected="${filters.category === c.id}">
-      ${esc(c.name)} <span class="count">${countFor(c.id)}</span>
-    </button>`).join('');
+  const catName = filters.category === 'all' ? (filters.group === 'all' ? 'Cosmetics' : GROUPS.find(g => g.id === filters.group)?.name || 'Cosmetics') : catalog.categories.find(c => c.id === filters.category)?.short || 'Cosmetics';
+  document.getElementById('b-title').textContent = catName;
+  document.title = `${catName} · ${catalog.game.name || 'Cosmetics'}`;
+  document.getElementById('b-meta').textContent = `${catalog.items.length.toLocaleString()} items in the catalog`;
+  document.getElementById('b-count').textContent = `${items.length.toLocaleString()} item${items.length === 1 ? '' : 's'}`;
+  document.getElementById('f-sort').value = filters.sort;
+  const pn = document.getElementById('f-profile-name');
+  if (pn) pn.textContent = `· ${store.active.name}`;
+  const n = activeFilterCount(filters);
+  document.getElementById('filter-badge').textContent = n ? `(${n})` : '';
 
-  const items = queryItems(catalog.items, filters, id => store.status(id));
-  document.getElementById('result-count').textContent =
-    `${items.length} of ${catalog.items.length} items`;
+  const curGroup = filters.category !== 'all' ? groupOf(filters.category) : filters.group;
+  if (document.getElementById('cat-tabs').dataset.group !== curGroup) buildCatTabs();
+  document.querySelectorAll('.group-tab').forEach(b => b.setAttribute('aria-selected', String(b.dataset.group === curGroup)));
+  document.querySelectorAll('.cat-tab').forEach(b => {
+    const on = b.dataset.cat === filters.category;
+    b.setAttribute('aria-selected', String(on));
+    if (on) b.scrollIntoView({ block: 'nearest', inline: 'center' });
+  });
 
-  const shown = items.slice(0, gridLimit);
-  const more = items.length > shown.length
-    ? `<div class="empty"><button type="button" class="ghost" data-action="more-items">Show more (${items.length - shown.length} left)</button></div>`
-    : '';
-  document.getElementById('grid').innerHTML = items.length
-    ? shown.map(cardHTML).join('') + more
-    : `<div class="empty">No items match these filters.
-         <button type="button" class="ghost" data-action="reset-filters">Reset filters</button></div>`;
+  // Checked state and counts (counted among items that match every other filter).
+  document.querySelectorAll('.panel[data-panel]').forEach(panel => {
+    const key = panel.dataset.panel;
+    const sel = filters.sel[key];
+    panel.classList.toggle('active', sel.size > 0);
+    panel.querySelectorAll('.opt').forEach(o => {
+      const v = o.dataset.val;
+      const c = counts[key].get(v) || 0;
+      o.querySelector('input').checked = sel.has(v);
+      o.querySelector('.n').textContent = c.toLocaleString();
+      o.classList.toggle('zero', c === 0 && !sel.has(v));
+    });
+  });
+
+  // Removable chips for everything except the category (the tab row shows it).
+  const chips = [];
+  if (filters.search.trim()) chips.push(['q', '', `“${filters.search.trim()}”`]);
+  FACETS.forEach(fc => filters.sel[fc.key].forEach(v => chips.push([fc.key, v, fc.name(v, catalog)])));
+  document.getElementById('chips').innerHTML = chips.map(([k, v, label]) =>
+    `<button type="button" class="chip" data-chip="${esc(k)}" data-val="${esc(v)}" aria-label="Remove filter ${esc(label)}">${esc(label)} <b aria-hidden="true">×</b></button>`).join('');
+
+  startGrid(items);
+}
+
+// Infinite scroll: render one chunk, then append more whenever the sentinel nears the viewport.
+function startGrid(items) {
+  browseState?.observer?.disconnect();
+  const grid = document.getElementById('grid');
+  const sentinel = document.getElementById('sentinel');
+  const restore = savedBrowse && savedBrowse.hash === lastBrowseHash ? savedBrowse : null;
+  savedBrowse = null;
+
+  const state = browseState = { items, shown: 0, observer: null };
+  grid.innerHTML = items.length ? '' : `<div class="empty">No items match these filters.
+    <button type="button" class="btn" data-action="clear-filters">Clear filters</button></div>`;
+
+  const more = (count = CHUNK) => {
+    if (state !== browseState || state.shown >= items.length) return;
+    const slice = items.slice(state.shown, state.shown + count);
+    state.shown += slice.length;
+    grid.insertAdjacentHTML('beforeend', slice.map(cardHTML).join(''));
+  };
+  more(restore ? Math.max(restore.shown, CHUNK) : CHUNK);
+  if (restore) window.scrollTo(0, restore.y);
+
+  state.observer = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) more(); }, { rootMargin: '900px 0px' });
+  state.observer.observe(sentinel);
 }
 
 function cardHTML(it) {
   const st = store.status(it.id);
-  return `
-    <article class="card" data-id="${esc(it.id)}" tabindex="0" role="button"
-      aria-label="${esc(it.name)}, ${esc(it.rarityName)}, ${esc(fmtPrice(it))}">
-      <div class="thumb" style="--rarity:${esc(it.rarityColor)}">
-        ${imgHTML(it, it.thumbnail, { cls: 'thumb-img' })}
-        ${st !== 'none' ? `<span class="badge ${st}">${statusLabel(st)}</span>` : ''}
-      </div>
-      <div class="card-body">
-        <div class="card-title">${esc(it.name)}</div>
-        <div class="card-meta">
-          <span class="rarity" style="color:${esc(it.rarityColor)}">${esc(it.rarityName)}</span>
-          <span class="price">${esc(fmtPrice(it))}</span>
-        </div>
-      </div>
-    </article>`;
+  return `<a class="card" href="#/item/${encodeURIComponent(it.id)}" style="--gem:${esc(it.rarityColor)}"
+      aria-label="${esc(it.name)}, ${esc(it.categoryName)}${st !== 'none' ? ', ' + statusLabel(st) : ''}">
+    <div class="art">${artHTML(it)}</div>
+    <div class="strip"><span class="name">${esc(it.name)}</span><i class="gem" title="${esc(it.rarityName)}"></i></div>
+    ${st !== 'none' ? `<span class="corner ${st}" aria-hidden="true">${st === 'owned' ? '✓' : '★'}</span>` : ''}
+  </a>`;
 }
 
-function resetFilters() {
-  Object.assign(filters, { search: '', category: 'all', rarity: 'all', status: 'all', minPrice: '', maxPrice: '', sort: 'name' });
-  filters.tags.clear();
-  syncFilterControls();
-  renderGrid();
+// Filter changes keep the URL in sync so any filtered view can be shared or bookmarked.
+function applyFilters() { syncUrl(); updateBrowse(); }
+
+function cycleCategory(dir) {
+  const ids = [...document.querySelectorAll('.cat-tab')].map(b => b.dataset.cat);
+  const i = Math.max(0, ids.indexOf(filters.category));
+  filters.category = ids[(i + dir + ids.length) % ids.length];
+  applyFilters();
 }
 
-// ---------- item modal ----------
+// ---------- item page ----------
 
-function openModal(id) {
-  if (modalId === id && !modal.hidden) { updateModalStatus(); return; }
+function renderItem(id) {
   const item = catalog.byId.get(id);
-  if (!item) {
-    toast('That item no longer exists');
-    location.hash = '#/';
-    return;
-  }
-
-  if (modal.hidden) lastFocus = document.activeElement;
-  modalId = id;
+  if (!item) { toast('That item no longer exists'); location.hash = '#/'; return; }
+  viewPage = 'item';
+  document.title = `${item.name} · ${catalog.game.name || 'Cosmetics'}`;
   const hasModel = !!item.model;
+  const set = setFacet.get(item)[0] || '';
+  const sameCat = catalog.items.filter(i => i.category === item.category).sort((a, b) => a.name.localeCompare(b.name));
+  const at = sameCat.findIndex(i => i.id === item.id);
+  const nearby = sameCat.filter((_, i) => Math.abs(i - at) <= 6 && i !== at);
+  const sameSet = set ? catalog.items.filter(i => i.id !== item.id && setFacet.get(i)[0] === set).slice(0, 18) : [];
 
-  modal.innerHTML = `
-    <div class="modal-backdrop" data-close></div>
-    <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="m-title">
-      <button class="close" type="button" data-close aria-label="Close">×</button>
-
-      <div class="modal-media">
-        ${hasModel ? `
-          <div class="media-tabs" role="group" aria-label="View mode">
-            <button type="button" data-media="3d" aria-pressed="true">3D</button>
-            <button type="button" data-media="img" aria-pressed="false">Image</button>
-          </div>` : ''}
-        <div class="media-stage" id="media-stage"></div>
-        ${hasModel ? `
-          <div class="viewer-tools">
-            <button type="button" data-viewer="rotate" aria-pressed="true">Auto-rotate</button>
-            <button type="button" data-viewer="reset">Reset view</button>
-          </div>` : ''}
+  view.innerHTML = `
+    <div class="crumbs">
+      <button type="button" class="btn ghost" data-action="back"><kbd class="key">Esc</kbd> Back</button>
+    </div>
+    <div class="item-page">
+      <div>
+        <div class="stage" id="stage"></div>
+        ${hasModel ? `<div class="stage-tools">
+          <button type="button" class="btn ghost small" data-media="3d" aria-pressed="true">3D</button>
+          <button type="button" class="btn ghost small" data-media="img" aria-pressed="false">Image</button>
+          <button type="button" class="btn ghost small" data-viewer="rotate" aria-pressed="true">Auto-rotate</button>
+          <button type="button" class="btn ghost small" data-viewer="reset">Reset view</button>
+        </div>` : ''}
       </div>
-
-      <div class="modal-info">
-        <p class="eyebrow">${esc(item.categoryName)}</p>
-        <h2 id="m-title">${esc(item.name)}</h2>
-        <p class="rarity" style="color:${esc(item.rarityColor)}">${esc(item.rarityName)}</p>
-        ${item.description ? `<p class="desc">${esc(item.description)}</p>` : ''}
-
+      <div class="detail">
+        <div class="brand-line">${esc(item.brand || catalog.game.name || '')}</div>
+        <span class="rarity-badge" style="background:color-mix(in srgb, ${esc(item.rarityColor)} 55%, #fff)"><i></i>${esc(item.rarityName || 'Unconfirmed')}</span>
+        <p class="cat"><a href="${browseHref({ cat: item.category })}">${esc(item.categoryName)}</a></p>
+        <h1>${esc(item.name)}</h1>
+        ${item.description ? `<p>${esc(item.description)}</p>` : ''}
+        <div class="actions" role="group" aria-label="Collection status for ${esc(store.active.name)}">
+          <button type="button" class="btn" data-status="owned">Owned</button>
+          <button type="button" class="btn wish" data-status="wishlist">Wishlist</button>
+        </div>
         <dl class="facts">
           <dt>Price</dt><dd>${esc(fmtPrice(item))}</dd>
-          <dt>Source</dt><dd>${esc(item.source || '—')}</dd>
-          <dt>Added</dt><dd>${esc(item.added || '—')}</dd>
+          ${set ? `<dt>Set / pack</dt><dd><a href="${browseHref({ set })}">${esc(set)}</a></dd>` : ''}
+          ${item.source && !set ? `<dt>Source</dt><dd>${esc(item.source)}</dd>` : ''}
+          ${item.gameBuilds?.length ? `<dt>Game builds</dt><dd>${esc(item.gameBuilds.join(', '))}</dd>` : ''}
+          ${item.added ? `<dt>Added</dt><dd>${esc(item.added)}</dd>` : ''}
+          ${item.nameSource === 'path' ? '<dt>Name</dt><dd>Guessed from the game’s file path</dd>' : ''}
           ${safeUrl(item.sourceUrl) ? `<dt>Reference</dt><dd><a href="${esc(safeUrl(item.sourceUrl))}" target="_blank" rel="noopener noreferrer">${esc(hostOf(item.sourceUrl))}</a></dd>` : ''}
           <dt>ID</dt><dd><code>${esc(item.id)}</code></dd>
         </dl>
-
-        ${item.tags.length ? `<div class="chip-list">${item.tags.map(t => `<span class="chip static">${esc(t)}</span>`).join('')}</div>` : ''}
-
-        <div class="status-actions" role="group" aria-label="Collection status for ${esc(store.active.name)}">
-          <button type="button" data-status="owned" aria-pressed="false">Owned</button>
-          <button type="button" data-status="wishlist" aria-pressed="false">Wishlist</button>
-        </div>
-
-        <div class="step-actions">
-          <button type="button" class="ghost" data-step="-1">← Previous</button>
-          <button type="button" class="ghost" data-step="1">Next →</button>
-        </div>
+        ${item.tags.length ? `<div class="tags">${item.tags.map(t => `<a class="tag" href="${browseHref({ q: t })}">${esc(t)}</a>`).join('')}</div>` : ''}
       </div>
+    </div>
+    <div class="related">
+      ${sameSet.length ? `<div class="related-block"><h2>More from ${esc(set)}</h2><div class="grid">${sameSet.map(cardHTML).join('')}</div></div>` : ''}
+      ${nearby.length ? `<div class="related-block"><h2>More ${esc(item.categoryName)}</h2><div class="grid">${nearby.map(cardHTML).join('')}</div></div>` : ''}
     </div>`;
-
-  modal.hidden = false;
-  document.body.classList.add('modal-open');
   showMedia(item, hasModel ? '3d' : 'img');
-  updateModalStatus();
-  modal.querySelector('.close').focus();
+  updateItemStatus(item.id);
+  window.scrollTo(0, 0);
 }
 
 function showMedia(item, mode) {
-  const stage = document.getElementById('media-stage');
+  const stage = document.getElementById('stage');
   if (!stage) return;
-  modal.querySelectorAll('[data-media]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.media === mode)));
-
+  view.querySelectorAll('[data-media]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.media === mode)));
   if (mode === '3d' && item.model) {
     const poster = item.thumbnailLarge || item.thumbnail || '';
-    stage.innerHTML = `<model-viewer src="${esc(item.model)}" alt="3D model of ${esc(item.name)}"
-        ${poster ? `poster="${esc(poster)}"` : ''}
-        camera-controls auto-rotate shadow-intensity="1" environment-image="neutral"
-        touch-action="pan-y" class="viewer"></model-viewer>
-      <p class="viewer-error" hidden>This model could not be loaded.</p>`;
-    const viewer = stage.querySelector('model-viewer');
-    viewer.addEventListener('error', () => {
-      stage.querySelector('.viewer-error').hidden = false;
-    });
+    stage.innerHTML = `${iconSVG(item.category)}<model-viewer src="${esc(item.model)}" alt="3D model of ${esc(item.name)}"
+        ${poster ? `poster="${esc(poster)}"` : ''} camera-controls auto-rotate shadow-intensity="1" environment-image="neutral"
+        touch-action="pan-y"></model-viewer><p class="viewer-error" hidden>This model could not be loaded.</p>`;
+    stage.querySelector('model-viewer').addEventListener('error', () => { stage.querySelector('.viewer-error').hidden = false; });
   } else {
-    stage.innerHTML = imgHTML(item, item.thumbnailLarge || item.thumbnail, { cls: 'large-img', eager: true, phClass: 'large' });
+    const img = item.thumbnailLarge || item.thumbnail;
+    stage.innerHTML = `${iconSVG(item.category)}${img ? `<img src="${esc(img)}" alt="${esc(item.name)}">` : ''}`;
   }
 }
 
-function updateModalStatus() {
-  if (!modalId) return;
-  const st = store.status(modalId);
-  modal.querySelectorAll('[data-status]').forEach(b => {
+function updateItemStatus(id) {
+  const st = store.status(id);
+  view.querySelectorAll('[data-status]').forEach(b => {
     const on = b.dataset.status === st;
     b.setAttribute('aria-pressed', String(on));
     b.classList.toggle('on', on);
   });
 }
 
-function hideModal() {
-  if (modal.hidden) return;
-  modal.hidden = true;
-  modal.innerHTML = '';
-  modalId = null;
-  document.body.classList.remove('modal-open');
-  if (lastFocus && document.contains(lastFocus)) lastFocus.focus();
-}
-
-function closeModal() {
-  if (route().page === 'item') location.hash = '#/';
-  else hideModal();
-}
-
-// Moves to the previous/next item in the current filtered, sorted list.
-function stepModal(dir) {
-  const list = queryItems(catalog.items, filters, id => store.status(id));
-  const idx = list.findIndex(i => i.id === modalId);
-  if (idx === -1 || !list.length) return;
-  const next = list[(idx + dir + list.length) % list.length];
-  location.hash = `#/item/${encodeURIComponent(next.id)}`;
+function goBack() {
+  if (navCount > 0) history.back(); else location.hash = '#/';
 }
 
 // ---------- profiles page ----------
 
 function renderProfiles() {
+  viewPage = 'profiles';
+  document.title = `Collection · ${catalog.game.name || 'Cosmetics'}`;
   const p = store.active;
   const profiles = store.profiles;
   const ownedItems = p.owned.map(id => catalog.byId.get(id)).filter(Boolean);
   const wishItems = p.wishlist.map(id => catalog.byId.get(id)).filter(Boolean);
   const ownedSet = new Set(p.owned);
 
-  if (viewPage !== 'profiles') viewPage = 'profiles';
-
   const progress = catalog.categories.map(c => {
-    const total = catalog.items.filter(i => i.category === c.id).length;
+    const total = catalog.catCounts.get(c.id) || 0;
     const owned = catalog.items.filter(i => i.category === c.id && ownedSet.has(i.id)).length;
     const pct = total ? Math.round((owned / total) * 100) : 0;
-    return `
-      <div class="progress-row">
-        <div class="progress-label"><span>${esc(c.name)}</span><span>${owned} / ${total}</span></div>
-        <div class="bar" role="progressbar" aria-label="${esc(c.name)} progress"
-          aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><span style="width:${pct}%"></span></div>
-      </div>`;
+    return `<div class="progress-row">
+      <div class="progress-label"><span>${esc(c.short)}</span><span>${owned} / ${total}</span></div>
+      <div class="bar" role="progressbar" aria-label="${esc(c.short)} progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><span style="width:${pct}%"></span></div>
+    </div>`;
   }).join('');
 
   const itemRow = (it, kind) => `
     <li class="list-row">
       <a href="#/item/${encodeURIComponent(it.id)}" class="list-item">
-        ${imgHTML(it, it.thumbnail, { cls: 'mini-img', phClass: 'mini' })}
-        <span>
-          <strong>${esc(it.name)}</strong>
-          <small>${esc(it.categoryName)} · ${esc(it.rarityName)}${it.price != null ? ' · ' + esc(fmtPrice(it)) : ''}</small>
-        </span>
+        <span class="mini">${iconSVG(it.category)}</span>
+        <span><strong>${esc(it.name)}</strong><small>${esc(it.categoryName)} · ${esc(it.rarityName)}${it.price != null ? ' · ' + esc(fmtPrice(it)) : ''}</small></span>
       </a>
       <div class="row-actions">
-        ${kind === 'wishlist' ? `<button type="button" class="ghost small" data-act="mark-owned" data-id="${esc(it.id)}">Mark owned</button>` : ''}
-        <button type="button" class="ghost small" data-act="remove" data-id="${esc(it.id)}" data-kind="${kind}">Remove</button>
+        ${kind === 'wishlist' ? `<button type="button" class="btn ghost small" data-act="mark-owned" data-id="${esc(it.id)}">Mark owned</button>` : ''}
+        <button type="button" class="btn ghost small" data-act="remove" data-id="${esc(it.id)}">Remove</button>
       </div>
     </li>`;
 
@@ -403,92 +393,51 @@ function renderProfiles() {
     <section class="profiles">
       <div class="profile-head">
         <div>
-          <p class="eyebrow">Active profile</p>
-          <h1>${esc(p.name)}</h1>
-          <p class="muted">${ownedItems.length} owned · ${wishItems.length} on wishlist · ${catalog.items.length} in catalog</p>
+          <h1 class="script-title">${esc(p.name)}</h1>
+          <p class="muted">${ownedItems.length} owned · ${wishItems.length} on wishlist · ${catalog.items.length.toLocaleString()} in catalog</p>
         </div>
         <div class="profile-actions">
-          <button type="button" class="ghost" data-act="rename">Rename</button>
-          <button type="button" class="ghost" data-act="new">New profile</button>
-          <button type="button" class="ghost" data-act="export">Export</button>
-          <label class="button ghost file-btn">Import
-            <input type="file" accept="application/json,.json" id="import-file" hidden>
-          </label>
-          <button type="button" class="danger ghost" data-act="delete" ${profiles.length < 2 ? 'disabled' : ''}>Delete</button>
+          <button type="button" class="btn ghost" data-act="rename">Rename</button>
+          <button type="button" class="btn ghost" data-act="new">New profile</button>
+          <button type="button" class="btn ghost" data-act="export">Export</button>
+          <label class="btn ghost">Import<input type="file" accept="application/json,.json" id="import-file" hidden></label>
+          <button type="button" class="btn ghost danger" data-act="delete" ${profiles.length < 2 ? 'disabled' : ''}>Delete</button>
         </div>
       </div>
-
-      <h2>Collection progress</h2>
-      <div class="progress-list">${progress}</div>
-
+      <div><h2>Collection progress</h2><div class="progress-list">${progress}</div></div>
       <div class="two-col">
-        <div>
-          <h2>Owned <span class="count">${ownedItems.length}</span></h2>
-          ${ownedItems.length ? `<ul class="list">${ownedItems.map(it => itemRow(it, 'owned')).join('')}</ul>`
-            : '<p class="muted">Nothing owned yet. Browse the catalog and mark items as owned.</p>'}
-        </div>
-        <div>
-          <h2>Wishlist <span class="count">${wishItems.length}</span></h2>
-          ${wishItems.length ? `<ul class="list">${wishItems.map(it => itemRow(it, 'wishlist')).join('')}</ul>`
-            : '<p class="muted">Your wishlist is empty. Add things you want to buy someday.</p>'}
-        </div>
+        <div><h2>Owned <span class="count-pill">${ownedItems.length}</span></h2>
+          ${ownedItems.length ? `<ul class="list">${ownedItems.map(it => itemRow(it, 'owned')).join('')}</ul>` : '<p class="muted">Nothing owned yet. Open an item and press Owned.</p>'}</div>
+        <div><h2>Wishlist <span class="count-pill">${wishItems.length}</span></h2>
+          ${wishItems.length ? `<ul class="list">${wishItems.map(it => itemRow(it, 'wishlist')).join('')}</ul>` : '<p class="muted">Your wishlist is empty. Open an item and press Wishlist.</p>'}</div>
       </div>
-
-      <h2>Profiles</h2>
-      <ul class="list profile-list">
-        ${profiles.map(pr => `
+      <div><h2>Profiles</h2>
+        <ul class="list">${profiles.map(pr => `
           <li class="list-row">
-            <span class="profile-name ${pr.id === p.id ? 'current' : ''}">
-              ${esc(pr.name)} ${pr.id === p.id ? '<small>(active)</small>' : ''}
-              <small>${pr.owned.length} owned · ${pr.wishlist.length} wishlist</small>
-            </span>
-            ${pr.id === p.id ? '' : `<button type="button" class="ghost small" data-act="switch" data-id="${esc(pr.id)}">Switch</button>`}
-          </li>`).join('')}
-      </ul>
+            <span class="profile-name">${esc(pr.name)}${pr.id === p.id ? ' (active)' : ''}<small>${pr.owned.length} owned · ${pr.wishlist.length} wishlist</small></span>
+            ${pr.id === p.id ? '' : `<button type="button" class="btn ghost small" data-act="switch" data-id="${esc(pr.id)}">Switch</button>`}
+          </li>`).join('')}</ul></div>
     </section>`;
+  window.scrollTo(0, 0);
 }
 
 function handleProfileAction(act, id) {
   const p = store.active;
   switch (act) {
-    case 'rename': {
-      const name = prompt('Profile name', p.name);
-      if (name && name.trim()) store.renameProfile(p.id, name);
-      break;
-    }
-    case 'new': {
-      const name = prompt('Name for the new profile', '');
-      if (name !== null) { store.createProfile(name); toast('Profile created'); }
-      break;
-    }
+    case 'rename': { const name = prompt('Profile name', p.name); if (name && name.trim()) store.renameProfile(p.id, name); break; }
+    case 'new': { const name = prompt('Name for the new profile', ''); if (name !== null) { store.createProfile(name); toast('Profile created'); } break; }
     case 'delete':
-      if (confirm(`Delete the profile "${p.name}"? This cannot be undone.`)) {
-        store.deleteProfile(p.id);
-        toast('Profile deleted');
-      }
+      if (confirm(`Delete the profile "${p.name}"? This cannot be undone.`)) { store.deleteProfile(p.id); toast('Profile deleted'); }
       break;
     case 'export': {
       const blob = new Blob([store.exportActive()], { type: 'application/json' });
-      const a = Object.assign(document.createElement('a'), {
-        href: URL.createObjectURL(blob),
-        download: `${p.name.replace(/[^\w-]+/g, '_') || 'profile'}.json`,
-      });
-      a.click();
-      URL.revokeObjectURL(a.href);
+      const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `${p.name.replace(/[^\w-]+/g, '_') || 'profile'}.json` });
+      a.click(); URL.revokeObjectURL(a.href);
       break;
     }
-    case 'switch':
-      store.setActive(id);
-      toast(`Switched to ${store.active.name}`);
-      break;
-    case 'remove':
-      store.setStatus(id, 'none');
-      toast('Removed');
-      break;
-    case 'mark-owned':
-      store.setStatus(id, 'owned');
-      toast('Marked as owned');
-      break;
+    case 'switch': store.setActive(id); toast(`Switched to ${store.active.name}`); break;
+    case 'remove': store.setStatus(id, 'none'); toast('Removed'); break;
+    case 'mark-owned': store.setStatus(id, 'owned'); toast('Marked as owned'); break;
   }
 }
 
@@ -496,111 +445,107 @@ function handleProfileAction(act, id) {
 
 function renderProfileSelect() {
   profileSelect.innerHTML = store.profiles
-    .map(p => `<option value="${esc(p.id)}" ${p.id === store.active.id ? 'selected' : ''}>${esc(p.name)}</option>`)
-    .join('');
+    .map(p => `<option value="${esc(p.id)}" ${p.id === store.active.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
 }
+
+const typing = el => el && /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName);
 
 function wireEvents() {
   profileSelect.addEventListener('change', () => store.setActive(profileSelect.value));
 
-  // Delegated handlers survive re-rendering of #view.
+  // The top-bar search box drives the same filter state (and URL) as everything else.
+  let timer;
+  navSearch.addEventListener('input', () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      if (route().page !== 'browse') { location.hash = browseHref({ q: navSearch.value }); return; }
+      filters.search = navSearch.value;
+      applyFilters();
+    }, 150);
+  });
+  document.getElementById('nav-search-form').addEventListener('submit', e => {
+    e.preventDefault();
+    if (route().page !== 'browse') location.hash = browseHref({ q: navSearch.value });
+  });
+
   view.addEventListener('click', e => {
-    const card = e.target.closest('.card');
-    if (card) { location.hash = `#/item/${encodeURIComponent(card.dataset.id)}`; return; }
-
+    const grp = e.target.closest('[data-group]');
+    if (grp) { filters.group = grp.dataset.group; filters.category = 'all'; applyFilters(); return; }
     const tab = e.target.closest('[data-cat]');
-    if (tab) { filters.category = tab.dataset.cat; renderGrid(); return; }
+    if (tab) { filters.category = tab.dataset.cat; applyFilters(); return; }
 
-    if (e.target.closest('[data-action="reset-filters"]')) { resetFilters(); return; }
-    if (e.target.closest('[data-action="more-items"]')) { gridLimit += GRID_PAGE; renderGrid(); return; }
-    if (e.target.id === 'f-reset') { resetFilters(); return; }
+    const chip = e.target.closest('[data-chip]');
+    if (chip) {
+      if (chip.dataset.chip === 'q') { filters.search = ''; navSearch.value = ''; }
+      else filters.sel[chip.dataset.chip].delete(chip.dataset.val);
+      applyFilters(); return;
+    }
 
+    const action = e.target.closest('[data-action]')?.dataset.action;
+    if (action === 'clear-filters') { filters = { ...emptyFilters(), sort: filters.sort }; navSearch.value = ''; applyFilters(); return; }
+    if (action === 'open-filters') { document.body.classList.add('filters-open'); return; }
+    if (action === 'close-filters') { document.body.classList.remove('filters-open'); return; }
+    if (action === 'back') { goBack(); return; }
+
+    const st = e.target.closest('[data-status]');
+    if (st) {
+      const id = route().arg;
+      const result = store.toggle(id, st.dataset.status);
+      toast(`${catalog.byId.get(id).name}: ${statusLabel(result)}`);
+      return;
+    }
+    const media = e.target.closest('[data-media]');
+    if (media) { showMedia(catalog.byId.get(route().arg), media.dataset.media); return; }
+    const vb = e.target.closest('[data-viewer]');
+    if (vb) {
+      const viewer = view.querySelector('model-viewer');
+      if (!viewer) return;
+      if (vb.dataset.viewer === 'reset') viewer.jumpCameraToGoal?.();
+      if (vb.dataset.viewer === 'rotate') { viewer.autoRotate = !viewer.autoRotate; vb.setAttribute('aria-pressed', String(viewer.autoRotate)); }
+      return;
+    }
     const act = e.target.closest('[data-act]');
     if (act) handleProfileAction(act.dataset.act, act.dataset.id);
   });
 
-  view.addEventListener('keydown', e => {
-    const card = e.target.closest?.('.card');
-    if (card && (e.key === 'Enter' || e.key === ' ')) {
-      e.preventDefault();
-      location.hash = `#/item/${encodeURIComponent(card.dataset.id)}`;
-    }
-  });
-
-  view.addEventListener('input', e => {
-    switch (e.target.id) {
-      case 'f-search': filters.search = e.target.value; renderGrid(); break;
-      case 'f-min': filters.minPrice = e.target.value; renderGrid(); break;
-      case 'f-max': filters.maxPrice = e.target.value; renderGrid(); break;
-    }
-  });
-
   view.addEventListener('change', async e => {
-    switch (e.target.id) {
-      case 'f-status': filters.status = e.target.value; renderGrid(); return;
-      case 'f-rarity': filters.rarity = e.target.value; renderGrid(); return;
-      case 'f-sort': filters.sort = e.target.value; renderGrid(); return;
-      case 'import-file': {
-        const file = e.target.files[0];
-        if (!file) return;
-        try {
-          const p = store.importProfile(await file.text());
-          toast(`Imported "${p.name}"`);
-        } catch (err) {
-          alert(`Import failed: ${err.message}`);
-        }
-        e.target.value = '';
-        return;
-      }
+    const t = e.target;
+    if (t.id === 'f-sort') { filters.sort = t.value; applyFilters(); return; }
+    if (t.dataset.facet) {
+      const set = filters.sel[t.dataset.facet];
+      if (t.checked) set.add(t.value); else set.delete(t.value);
+      applyFilters(); return;
     }
-    if (e.target.dataset.tag) {
-      const t = e.target.dataset.tag;
-      e.target.checked ? filters.tags.add(t) : filters.tags.delete(t);
-      renderGrid();
+    if (t.id === 'import-file') {
+      const file = t.files[0];
+      if (!file) return;
+      try { toast(`Imported "${store.importProfile(await file.text()).name}"`); }
+      catch (err) { alert(`Import failed: ${err.message}`); }
+      t.value = '';
     }
   });
 
-  modal.addEventListener('click', e => {
-    if (e.target.closest('[data-close]')) return closeModal();
-
-    const st = e.target.closest('[data-status]');
-    if (st) {
-      const result = store.toggle(modalId, st.dataset.status);
-      toast(`${catalog.byId.get(modalId).name}: ${statusLabel(result)}`);
+  document.addEventListener('keydown', e => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === '/' && !typing(e.target)) { e.preventDefault(); navSearch.focus(); navSearch.select(); return; }
+    if (e.key === 'Escape') {
+      if (document.body.classList.contains('filters-open')) { document.body.classList.remove('filters-open'); return; }
+      if (typing(e.target)) { e.target.blur(); return; }
+      if (route().page === 'item') goBack();
       return;
     }
-    const step = e.target.closest('[data-step]');
-    if (step) return stepModal(Number(step.dataset.step));
-
-    const media = e.target.closest('[data-media]');
-    if (media) return showMedia(catalog.byId.get(modalId), media.dataset.media);
-
-    const viewerBtn = e.target.closest('[data-viewer]');
-    if (viewerBtn) {
-      const viewer = modal.querySelector('model-viewer');
-      if (!viewer) return;
-      if (viewerBtn.dataset.viewer === 'reset') viewer.jumpCameraToGoal?.();
-      if (viewerBtn.dataset.viewer === 'rotate') {
-        viewer.autoRotate = !viewer.autoRotate;
-        viewerBtn.setAttribute('aria-pressed', String(viewer.autoRotate));
-      }
-    }
+    if (typing(e.target) || route().page !== 'browse') return;
+    if (e.key === 'q' || e.key === 'Q') cycleCategory(-1);
+    if (e.key === 'e' || e.key === 'E') cycleCategory(1);
   });
 
-  modal.addEventListener('keydown', e => {
-    if (e.key === 'Escape') closeModal();
-    if (e.key === 'ArrowRight' && !e.target.closest?.('model-viewer')) stepModal(1);
-    if (e.key === 'ArrowLeft' && !e.target.closest?.('model-viewer')) stepModal(-1);
-  });
-
-  document.addEventListener('error', onImgError, true);
-  window.addEventListener('hashchange', render);
-
+  window.addEventListener('hashchange', () => { navCount++; render(); });
   store.subscribe(() => {
     renderProfileSelect();
-    if (viewPage === 'browse') syncFilterControls();
-    render();
-    if (modalId) updateModalStatus();
+    const { page, arg } = route();
+    if (page === 'item') updateItemStatus(arg);
+    else if (page === 'profiles') renderProfiles();
+    else updateBrowse();
   });
 }
 
@@ -608,16 +553,14 @@ async function init() {
   try {
     catalog = await loadCatalog();
   } catch (err) {
-    view.innerHTML = `<div class="notice error">
-      <strong>Could not load the catalog.</strong> ${esc(err.message)}
-      <p>Serve this folder over HTTP (for example <code>python3 -m http.server</code>) rather than opening the file directly.</p>
-    </div>`;
+    view.innerHTML = `<div class="notice"><strong>Could not load the catalog.</strong> ${esc(err.message)}
+      <p>Serve this folder over HTTP (for example <code>python3 -m http.server</code>) rather than opening the file directly.</p></div>`;
     return;
   }
-
   const name = catalog.game.name || 'Cosmetics';
   document.getElementById('brand').textContent = name;
   document.title = `${name} · ${catalog.game.subtitle || 'Cosmetics Catalog'}`;
+  navSearch.placeholder = `Search ${catalog.items.length.toLocaleString()} items`;
 
   wireEvents();
   renderProfileSelect();

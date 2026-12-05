@@ -143,13 +143,14 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* ---------- browse ---------- */
 .browse { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 20px; align-items: start; }
 .group-tabs { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 10px; }
+.group-tabs[hidden] { display: none; }
 .group-tab { border: 0; padding: 5px 11px 3px; background: var(--panel); color: var(--text); font: 400 20px/1 var(--font-label); letter-spacing: .03em; border-radius: var(--radius); }
 .group-tab small { font: 400 13px var(--font-number); color: var(--muted); margin-left: 3px; }
 .group-tab:hover { background: #26282e; }
 .group-tab[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); rotate: var(--tilt-c); }
 .group-tab[aria-selected="true"] small { color: rgba(0,0,0,.6); }
 .cat-row { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 10px; }
-.cat-tabs { display: flex; gap: 6px; overflow-x: auto; padding: 4px 2px 20px; scrollbar-width: thin; flex: 1; min-width: 0; }
+.cat-tabs { display: flex; flex-wrap: wrap; gap: 6px; overflow: visible; padding: 4px 2px 26px; flex: 1; min-width: 0; }
 .cat-tab { position: relative; flex: none; width: 46px; height: 46px; display: grid; place-items: center; background: var(--tile); color: #c9c9c9; border: 0; border-radius: var(--radius); padding: 0; }
 .cat-tab:hover { background: var(--tile-hover); color: #fff; }
 .cat-tab .ico { width: 24px; height: 24px; }

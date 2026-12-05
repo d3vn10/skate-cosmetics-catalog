@@ -1,5 +1,5 @@
 import {
-  loadCatalog, GROUPS, visibleGroups, groupOf, queryItems, facetCounts, facetValues, FACETS, SORTS,
+  loadCatalog, GROUPS, canonicalGroup, visibleGroups, groupOf, queryItems, facetCounts, facetValues, FACETS, SORTS,
   emptyFilters, filtersFromParams, filtersToParams, activeFilterCount, rewardLabel,
 } from './catalog.js';
 import { ProfileStore } from './store.js';
@@ -135,7 +135,7 @@ function route() {
 function render() {
   const { page, arg, params } = route();
   // Top-nav highlight: Home, Collection, or the group the browse page is showing.
-  const grp = page === 'browse' ? (params.get('group') || (params.get('cat') ? groupOf(params.get('cat')) : '')) : '';
+  const grp = page === 'browse' ? (canonicalGroup(params.get('group') || '') || (params.get('cat') ? groupOf(params.get('cat')) : '')) : '';
   document.querySelectorAll('[data-nav]').forEach(a => {
     const active = page === 'home' ? a.dataset.nav === 'home'
       : page === 'profiles' ? a.dataset.nav === 'profiles'
@@ -194,7 +194,7 @@ function renderHome() {
       </div>
     </section>`;
   };
-  const left = ['apparel', 'deck'], right = ['build-kit', 'profile'];
+  const left = ['apparel', 'skateboard'], right = ['build-kit', 'profile'];
   const g = id => GROUPS.find(x => x.id === id);
 
   const count = params => queryItems(catalog.items, filtersFromParams(new URLSearchParams(params)), ctx).length;
@@ -257,6 +257,7 @@ function renderBrowse() {
             <kbd class="key" title="Next category">E</kbd>
           </div>
           <div class="sub-tabs" id="sub-tabs" hidden></div>
+          <div class="brand-row" id="brand-row" hidden></div>
           <div class="toolbar">
             <button type="button" class="btn ghost filter-toggle" data-action="open-filters">Filters <span id="filter-badge"></span></button>
             <span class="count" id="b-count" aria-live="polite"></span>
@@ -289,27 +290,77 @@ function renderBrowse() {
 }
 
 // Two rows: group pills (Board, Apparel, ...) then icon tabs for the categories in that group.
-function buildCatTabs() {
-  const g = filters.category !== 'all' ? groupOf(filters.category) : filters.group;
+// A section page is a closed catalog: its grid, facets, counts, Q/E row and search only see its own items.
+// Only the overview pages (home, collection, all items) and bundle pages read across sections.
+function sectionOf() { return filters.category !== 'all' ? groupOf(filters.category) : filters.group; }
+function sectionItems() {
+  const g = sectionOf();
+  return g === 'all' ? catalog.items : catalog.items.filter(i => groupOf(i.category) === g);
+}
+
+// Brand row under the category row. Only on section pages, and only when some item in the section has a brand.
+function buildBrandRow(counts) {
+  const host = document.getElementById('brand-row');
+  const fc = FACETS.find(f => f.key === 'brand');
+  if (!host || !fc || sectionOf() === 'all') { if (host) host.hidden = true; return; }
+  const sel = filters.sel.brand;
+  const vals = facetValues(sectionItems(), fc, ctx, catalog).filter(v => (counts.brand.get(v) || 0) > 0 || sel.has(v));
+  host.hidden = !vals.length;
+  host.dataset.style = catalog.brands.style;
+  host.innerHTML = vals.map(v => {
+    const b = catalog.brands.byId.get(v) || { id: v, name: v };
+    const n = counts.brand.get(v) || 0;
+    const logo = b.logo ? `<img src="${esc(b.logo)}" alt="" loading="lazy">` : '';
+    return `<button type="button" class="brand-chip" data-brand-pick="${esc(v)}" aria-pressed="${sel.has(v)}" title="${esc(b.name)} (${n})">${logo}<span class="brand-name">${esc(b.name)}</span><small>${n}</small></button>`;
+  }).join('');
+}
+
+// Q/E row. A section lists its categories. A section that holds only its own category (build kit)
+// lists the facet marked "tabs" instead, so the row never repeats the section name.
+function tabFacetFor(cats) {
+  if (cats.length !== 1) return null;
+  return FACETS.find(fc => fc.sub && fc.tabs && fc.categories.includes(cats[0].id)) || null;
+}
+function clearTabFacets() { FACETS.forEach(f => { if (f.tabs) filters.sel[f.key].clear(); }); }
+function buildCatTabs(counts = facetCounts(sectionItems(), filters, ctx)) {
+  const g = sectionOf();
   const groups = [{ id: 'all', name: 'All' }, ...visibleGroups];
+  document.getElementById('group-tabs').hidden = g !== 'all';
   document.getElementById('group-tabs').innerHTML = groups.map(x => {
     const n = x.id === 'all' ? catalog.items.length : catalog.items.filter(i => groupOf(i.category) === x.id).length;
     return `<button type="button" role="tab" class="group-tab" data-group="${x.id}" aria-selected="${x.id === g}">${esc(x.name)} <small>${n.toLocaleString()}</small></button>`;
   }).join('');
   const cats = g === 'all' ? catalog.categories : catalog.categories.filter(c => groupOf(c.id) === g);
-  const tabs = [{ id: 'all', short: 'All' }, ...cats];
-  document.getElementById('cat-tabs').innerHTML = tabs.map(c => {
-    const n = c.id === 'all' ? (g === 'all' ? catalog.items.length : catalog.items.filter(i => groupOf(i.category) === g).length) : (catalog.catCounts.get(c.id) || 0);
-    return `<button type="button" role="tab" class="cat-tab" data-cat="${esc(c.id)}" title="${esc(c.short)} (${n})" aria-label="${esc(c.short)}, ${n} items">
+  const allN = g === 'all' ? catalog.items.length : catalog.items.filter(i => groupOf(i.category) === g).length;
+  const tf = tabFacetFor(cats);
+  let tabs;
+  if (tf) {
+    const sel = filters.sel[tf.key];
+    const iconId = cats[0].id;
+    const vals = facetValues(sectionItems(), tf, ctx, catalog).filter(v => (counts[tf.key].get(v) || 0) > 0 || sel.has(v));
+    tabs = `<button type="button" role="tab" class="cat-tab" data-cat="all" title="All (${allN})" aria-label="All, ${allN} items">${iconSVG('all')}<span class="cat-label">All</span></button>`
+      + vals.map(v => {
+        const n = counts[tf.key].get(v) || 0, label = tf.name(v, catalog);
+        return `<button type="button" role="tab" class="cat-tab" data-sub="${esc(tf.key)}" data-val="${esc(v)}" title="${esc(label)} (${n})" aria-label="${esc(label)}, ${n} items">${iconSVG(iconId)}<span class="cat-label">${esc(label)}</span></button>`;
+      }).join('');
+  } else {
+    tabs = [{ id: 'all', short: 'All' }, ...cats].filter(c => c.id === 'all' || (catalog.catCounts.get(c.id) || 0) > 0).map(c => {
+      const n = c.id === 'all' ? allN : (catalog.catCounts.get(c.id) || 0);
+      return `<button type="button" role="tab" class="cat-tab" data-cat="${esc(c.id)}" title="${esc(c.short)} (${n})" aria-label="${esc(c.short)}, ${n} items">
       ${iconSVG(c.id)}<span class="cat-label">${esc(c.short)}</span></button>`;
-  }).join('');
-  document.getElementById('cat-tabs').dataset.group = g;
+    }).join('');
+  }
+  document.getElementById('cat-tabs').innerHTML = tabs;
+  document.getElementById('cat-tabs').dataset.section = g;
 }
 
-// One panel per facet that has at least two possible values.
+// One panel per facet that has at least two possible values, built from the current section only.
+let panelSection = null;
 function buildFilterPanels() {
+  panelSection = sectionOf();
   const html = FACETS.map(fc => {
-    const vals = facetValues(catalog.items, fc, ctx, catalog);
+    if (fc.key === 'brand') return '';
+    const vals = facetValues(sectionItems(), fc, ctx, catalog);
     if (vals.length < 2 && !fc.perProfile) return '';
     return `<section class="panel" data-panel="${fc.key}">
       <h2>${esc(fc.label)}${fc.perProfile ? ' <small id="f-profile-name"></small>' : ''}</h2>
@@ -328,15 +379,18 @@ function buildFilterPanels() {
 }
 
 function updateBrowse() {
-  const items = queryItems(catalog.items, filters, ctx);
-  const counts = facetCounts(catalog.items, filters, ctx);
+  const base = sectionItems();
+  const items = queryItems(base, filters, ctx);
+  const counts = facetCounts(base, filters, ctx);
+  if (panelSection !== sectionOf()) buildFilterPanels();
 
   const catName = filters.category === 'all'
     ? (filters.group === 'all' ? 'Cosmetics' : GROUPS.find(g => g.id === filters.group)?.name || 'Cosmetics')
     : catalog.categories.find(c => c.id === filters.category)?.short || 'Cosmetics';
   document.getElementById('b-title').textContent = catName;
   document.title = `${catName} · ${catalog.game.name || 'Cosmetics'}`;
-  document.getElementById('b-meta').textContent = `${catalog.items.length.toLocaleString()} items in the catalog`;
+  // Section pages show their own total. The All page shows none; the overall total lives on home and the collection.
+  document.getElementById('b-meta').textContent = sectionOf() === 'all' ? '' : `${base.length.toLocaleString()} ${GROUPS.find(g => g.id === sectionOf())?.name ?? ''} items`;
   document.getElementById('b-count').textContent = `${items.length.toLocaleString()} item${items.length === 1 ? '' : 's'}`;
   document.getElementById('f-sort').value = filters.sort;
   const pn = document.getElementById('f-profile-name');
@@ -345,10 +399,12 @@ function updateBrowse() {
   document.getElementById('filter-badge').textContent = n ? `(${n})` : '';
 
   const curGroup = filters.category !== 'all' ? groupOf(filters.category) : filters.group;
-  if (document.getElementById('cat-tabs').dataset.group !== curGroup) buildCatTabs();
+  buildCatTabs(counts);
+  buildBrandRow(counts);
   document.querySelectorAll('.group-tab').forEach(b => b.setAttribute('aria-selected', String(b.dataset.group === curGroup)));
+  const tabPicked = FACETS.some(f => f.tabs && filters.sel[f.key].size);
   document.querySelectorAll('.cat-tab').forEach(b => {
-    const on = b.dataset.cat === filters.category;
+    const on = b.dataset.sub ? filters.sel[b.dataset.sub].has(b.dataset.val) : b.dataset.cat === filters.category && !tabPicked;
     b.setAttribute('aria-selected', String(on));
     if (on) b.scrollIntoView({ block: 'nearest', inline: 'center' });
   });
@@ -383,9 +439,9 @@ function buildSubTabs(counts) {
   const host = document.getElementById('sub-tabs');
   const cats = filters.category !== 'all' ? [filters.category]
     : (filters.group !== 'all' ? (GROUPS.find(g => g.id === filters.group)?.cats || []) : []);
-  const rows = FACETS.filter(fc => fc.sub && fc.categories.some(c => cats.includes(c))).map(fc => {
+  const rows = FACETS.filter(fc => fc.sub && !fc.tabs && fc.categories.some(c => cats.includes(c))).map(fc => {
     const sel = filters.sel[fc.key];
-    const vals = facetValues(catalog.items, fc, ctx, catalog).filter(v => (counts[fc.key].get(v) || 0) > 0 || sel.has(v));
+    const vals = facetValues(sectionItems(), fc, ctx, catalog).filter(v => (counts[fc.key].get(v) || 0) > 0 || sel.has(v));
     return { fc, sel, vals };
   }).filter(r => r.vals.length);
   host.hidden = !rows.length;
@@ -464,7 +520,8 @@ function applyLayout() {
 function applyFilters() { syncUrl(); updateBrowse(); }
 
 function cycleCategory(dir) {
-  const ids = [...document.querySelectorAll('.cat-tab')].map(b => b.dataset.cat);
+  const ids = [...document.querySelectorAll('.cat-tab[data-cat]')].map(b => b.dataset.cat);
+  if (!ids.length) return;
   const i = Math.max(0, ids.indexOf(filters.category));
   filters.category = ids[(i + dir + ids.length) % ids.length];
   applyFilters();
@@ -482,7 +539,7 @@ function renderItem(id) {
   const sameCat = catalog.items.filter(i => i.category === item.category).sort((a, b) => a.name.localeCompare(b.name));
   const at = sameCat.findIndex(i => i.id === item.id);
   const nearby = sameCat.filter((_, i) => Math.abs(i - at) <= 6 && i !== at);
-  const sameSet = set ? catalog.items.filter(i => i.id !== item.id && setFacet.get(i)[0] === set).slice(0, 18) : [];
+  const sameSet = set ? catalog.items.filter(i => i.id !== item.id && groupOf(i.category) === groupOf(item.category) && setFacet.get(i)[0] === set).slice(0, 18) : [];
   const how = item.rewards.map(r => markHTML(r, true)).join('');
 
   view.innerHTML = `
@@ -704,7 +761,12 @@ function wireEvents() {
   });
   document.getElementById('nav-search-form').addEventListener('submit', e => {
     e.preventDefault();
-    if (route().page !== 'browse') location.hash = browseHref({ q: navSearch.value });
+    if (route().page === 'browse') return;
+    // Searching from a section's item page stays inside that section; from home or the collection it is global.
+    const r = route();
+    const item = r.page === 'item' ? catalog.items.find(i => i.id === r.arg) : null;
+    const section = item ? groupOf(item.category) : '';
+    location.hash = browseHref({ q: navSearch.value, ...(section && section !== 'other' ? { group: section } : {}) });
   });
 
   view.addEventListener('submit', e => {
@@ -721,6 +783,12 @@ function wireEvents() {
   });
 
   view.addEventListener('click', e => {
+    const bp = e.target.closest('[data-brand-pick]');
+    if (bp) {
+      const set = filters.sel.brand, v = bp.dataset.brandPick;
+      if (set.has(v)) set.delete(v); else set.add(v);
+      applyFilters(); return;
+    }
     const sub = e.target.closest('[data-sub]');
     if (sub) {
       const set = filters.sel[sub.dataset.sub];
@@ -732,9 +800,9 @@ function wireEvents() {
     const vt = e.target.closest('.view-toggle [data-view]');
     if (vt) { browseLayout.view = vt.dataset.view; saveLayout(); applyLayout(); return; }
     const grp = e.target.closest('[data-group]');
-    if (grp) { filters.group = grp.dataset.group; filters.category = 'all'; applyFilters(); return; }
+    if (grp) { filters.group = grp.dataset.group; filters.category = 'all'; clearTabFacets(); applyFilters(); return; }
     const tab = e.target.closest('[data-cat]');
-    if (tab) { filters.category = tab.dataset.cat; applyFilters(); return; }
+    if (tab) { filters.category = tab.dataset.cat; clearTabFacets(); applyFilters(); return; }
 
     const chip = e.target.closest('[data-chip]');
     if (chip) {

@@ -555,9 +555,10 @@ function renderItem(id) {
         ${hasModel ? `<div class="stage-tools">
           <button type="button" class="btn ghost small" data-media="3d" aria-pressed="true">3D</button>
           <button type="button" class="btn ghost small" data-media="img" aria-pressed="false">Image</button>
-          <button type="button" class="btn ghost small" data-viewer="rotate" aria-pressed="true">Auto-rotate</button>
-          <button type="button" class="btn ghost small" data-viewer="reset">Reset view</button>
-        </div>` : ''}
+          <button type="button" class="btn ghost small" data-viewer="rotate" data-3d aria-pressed="${!reducedMotion()}">Auto-rotate</button>
+          <button type="button" class="btn ghost small" data-viewer="reset" data-3d>Reset view</button>
+        </div>
+        <p class="stage-hint" data-3d>Drag to rotate. Right-drag or two fingers to pan. Scroll or pinch to zoom.</p>` : ''}
       </div>
       <div class="detail">
         <a class="cat-badge" href="${browseHref({ cat: item.category })}" title="More ${esc(item.categoryName)}" aria-label="Category: ${esc(item.categoryName)}">${iconSVG(item.category)}</a>
@@ -593,20 +594,54 @@ function renderItem(id) {
   window.scrollTo(0, 0);
 }
 
+// <model-viewer> (glTF 2.0) is loaded on first use only, so pages without models stay light. Draco decodes out of the box;
+// meshopt (tools/prepare_models.py's default) needs its decoder location set before the first element is created.
+const MODEL_VIEWER_SRC = 'https://unpkg.com/@google/model-viewer@4.4.0/dist/model-viewer.min.js';
+const MESHOPT_DECODER_SRC = 'https://unpkg.com/meshoptimizer@0.25.0/meshopt_decoder.js';
+let modelViewerLoad = null;
+function loadModelViewer() {
+  return (modelViewerLoad ||= import(MODEL_VIEWER_SRC).then(async () => {
+    const El = await customElements.whenDefined('model-viewer');
+    El.meshoptDecoderLocation ||= MESHOPT_DECODER_SRC;
+  }).catch(e => { modelViewerLoad = null; throw e; }));
+}
+const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// mode '3d' shows the item's model; anything else (or no model) shows its image. A model that fails falls back to the image.
 function showMedia(item, mode) {
   const stage = document.getElementById('stage');
-  if (!stage) return;
-  view.querySelectorAll('[data-media]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.media === mode)));
-  if (mode === '3d' && item.model) {
-    const poster = item.thumbnailLarge || item.thumbnail || '';
+  if (!stage || !item) return;
+  const want3d = mode === '3d' && !!item.model;
+  view.querySelectorAll('[data-media]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.media === (want3d ? '3d' : 'img'))));
+  view.querySelectorAll('[data-3d]').forEach(el => { el.hidden = !want3d; });
+  const img = item.thumbnailLarge || item.thumbnail;
+  // The image (or glyph) shows at once, also while the viewer script loads.
+  stage.innerHTML = `${iconSVG(item.category)}${img ? `<img src="${esc(img)}" alt="${esc(item.name)}">` : ''}`;
+  const token = stage.dataset.mediaToken = String(Math.random());
+  if (!want3d) return;
+  const fail = () => {
+    if (stage.dataset.mediaToken !== token || !stage.isConnected) return; // another item or mode took over meanwhile
+    showMedia(item, 'img');
+    toast('This 3D model could not be loaded, showing the image');
+  };
+  loadModelViewer().then(() => {
+    if (stage.dataset.mediaToken !== token || !stage.isConnected) return;
+    const rotate = view.querySelector('[data-viewer="rotate"]')?.getAttribute('aria-pressed') !== 'false';
     stage.innerHTML = `${iconSVG(item.category)}<model-viewer src="${esc(item.model)}" alt="3D model of ${esc(item.name)}"
-        ${poster ? `poster="${esc(poster)}"` : ''} camera-controls auto-rotate shadow-intensity="1" environment-image="neutral"
-        touch-action="pan-y"></model-viewer><p class="viewer-error" hidden>This model could not be loaded.</p>`;
-    stage.querySelector('model-viewer').addEventListener('error', () => { stage.querySelector('.viewer-error').hidden = false; });
-  } else {
-    const img = item.thumbnailLarge || item.thumbnail;
-    stage.innerHTML = `${iconSVG(item.category)}${img ? `<img src="${esc(img)}" alt="${esc(item.name)}">` : ''}`;
-  }
+        ${img ? `poster="${esc(img)}"` : ''} camera-controls ${rotate ? 'auto-rotate' : ''} auto-rotate-delay="1500"
+        shadow-intensity="1" environment-image="neutral" interaction-prompt="none" touch-action="pan-y"></model-viewer>`;
+    stage.querySelector('model-viewer').addEventListener('error', fail, { once: true });
+  }, fail);
+}
+
+// Puts the camera back where it started. Lit only reacts to changed values, and dragging does not change the
+// attributes, so this alternates between two spellings of the same default ("auto" = the element's default).
+function resetModelView(viewer) {
+  const flip = (prop, a, b) => { viewer[prop] = viewer[prop] === a ? b : a; };
+  flip('cameraOrbit', 'auto auto auto', 'auto auto auto ');
+  flip('cameraTarget', 'auto auto auto', 'auto auto auto ');
+  flip('fieldOfView', 'auto', 'auto ');
+  viewer.jumpCameraToGoal?.();
 }
 
 function updateItemStatus(id) {
@@ -836,7 +871,7 @@ function wireEvents() {
     if (vb) {
       const viewer = view.querySelector('model-viewer');
       if (!viewer) return;
-      if (vb.dataset.viewer === 'reset') viewer.jumpCameraToGoal?.();
+      if (vb.dataset.viewer === 'reset') resetModelView(viewer);
       if (vb.dataset.viewer === 'rotate') { viewer.autoRotate = !viewer.autoRotate; vb.setAttribute('aria-pressed', String(viewer.autoRotate)); }
       return;
     }

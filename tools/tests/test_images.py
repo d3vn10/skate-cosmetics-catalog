@@ -1,4 +1,4 @@
-import sys, tempfile, unittest
+import json, sys, tempfile, unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -78,6 +78,31 @@ class ImageTools(unittest.TestCase):
         self.assertEqual([e['key'] for e in lst], ['thumbnail/tool/a.webp'])
         self.assertTrue(lst[0]['file'].endswith('a.webp'))
         self.assertEqual(upload_images.main([str(d), '--bucket', 'bk', '--wrangler', '--dry-run']), 0)
+
+
+class WranglerBatches(unittest.TestCase):
+    def test_batches_retry_and_resume(self):
+        d = Path(tempfile.mkdtemp())
+        for n in range(5):
+            (d / f'{n}.webp').write_bytes(b'x' * (n + 1))
+        calls, fail = [], {1}          # second call fails once
+        def runner(cmd):
+            calls.append(json.loads(Path(cmd[cmd.index('--filename') + 1]).read_text()))
+            return 1 if len(calls) - 1 in fail else 0
+        self.assertEqual(upload_images.run_wrangler(d, 'bk', '', False, batch=2, retries=1, wait=0, runner=runner), 0)
+        self.assertEqual([len(c) for c in calls], [2, 2, 2, 1])   # batch 2 sent twice
+        calls.clear()
+        self.assertEqual(upload_images.run_wrangler(d, 'bk', '', False, batch=2, wait=0, runner=runner), 0)
+        self.assertEqual(calls, [])                                # all recorded
+        (d / '0.webp').write_bytes(b'changed')
+        upload_images.run_wrangler(d, 'bk', '', False, batch=2, wait=0, runner=runner)
+        self.assertEqual([[e['key'] for e in c] for c in calls], [['0.webp']])
+        self.assertNotIn('.uploaded-bk.json', [e['key'] for e in upload_images.wrangler_list(d)])
+
+    def test_gives_up(self):
+        d = Path(tempfile.mkdtemp()); (d / 'a.webp').write_bytes(b'x')
+        self.assertEqual(upload_images.run_wrangler(d, 'bk', '', False, retries=1, wait=0, runner=lambda c: 1), 1)
+        self.assertFalse((d / '.uploaded-bk.json').exists())
 
 
 if __name__ == '__main__':

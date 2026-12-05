@@ -4,6 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Cosmetics Catalog</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&family=Kaushan+Script&display=swap">
+  <link rel="stylesheet" href="css/theme.css">
   <link rel="stylesheet" href="css/site.css">
   <script type="module" src="https://unpkg.com/@google/model-viewer@3.4.0/dist/model-viewer.min.js"></script>
 </head>
@@ -12,8 +16,13 @@
     <a class="brand" href="#/" id="brand">Cosmetics</a>
     <nav class="nav" aria-label="Main">
       <a href="#/" data-nav="browse">Browse</a>
-      <a href="#/profiles" data-nav="profiles">Profiles</a>
+      <a href="#/profiles" data-nav="profiles">Collection</a>
     </nav>
+    <form class="nav-search" role="search" id="nav-search-form">
+      <label class="sr-only" for="nav-search">Search cosmetics</label>
+      <input id="nav-search" type="search" placeholder="Search 3,000+ items" autocomplete="off">
+      <kbd class="key" aria-hidden="true">/</kbd>
+    </form>
     <label class="profile-switch">
       <span>Profile</span>
       <select id="profile-select"></select>
@@ -22,7 +31,6 @@
 
   <main id="view" class="view"></main>
 
-  <div id="modal" class="modal" hidden></div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script type="module" src="js/app.js"></script>

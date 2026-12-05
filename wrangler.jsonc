@@ -9,7 +9,7 @@
   "assets": {
     "directory": ".",
     "binding": "ASSETS",
-    "run_worker_first": ["/img/*"]
+    "run_worker_first": ["/img/*", "/3d/*"]
   },
   "r2_buckets": [
     {

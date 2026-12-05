@@ -22,7 +22,7 @@ js/app.js           UI: routing, browse grid, filters, item modal, profiles page
 js/catalog.js       loads the manifest, filter + sort logic
 js/store.js         profile storage (localStorage)
 data/cosmetics.json the catalog manifest: the only file you edit to add items
-models/             optional .glb files for the 3D viewer
+models/             optional local .glb files for the 3D viewer (game models live in R2)
 assets/thumbs/      regular and large thumbnails
 tools/              build_cosmetics.py regenerates data/cosmetics.json
 ```
@@ -60,18 +60,27 @@ Everything comes from `data/cosmetics.json`. No code changes are needed.
 | `tags` | no | Free text. Tag filters require every selected tag to match. |
 | `thumbnail` | no | Grid image. If missing or broken, a generated placeholder is shown. |
 | `thumbnailLarge` | no | Image shown in the item page. Falls back to `thumbnail`. |
-| `model` | no | Path to a `.glb` file. Enables the 3D tab. |
+| `model` | no | Path or URL to a `.glb` file. Enables the 3D viewer. |
+| `gameModel` | no | Model key (set by `tools/apply_models.py`); loads `<game.modelBase>/<key>.<game.modelExt>`. |
 | `sourceUrl` | no | http(s) link to where the item's details come from. Shown as "Reference" on the item page. |
 
 Add categories or rarities in their arrays at the top of the file. Each rarity can set a `color`.
 
 ## 3D models
 
-- Export each item as a single `.glb` with its textures embedded. The viewer
-  ([`<model-viewer>`](https://modelviewer.dev/)) reads glTF 2.0 only.
-- Put the file in `models/` and set `model` on the item.
-- Model scale and orientation should be consistent across items so the viewer
-  does not need per-item tuning.
+Item pages show a 3D viewer ([`<model-viewer>`](https://modelviewer.dev/), glTF 2.0) when the item has a model: drag to orbit, right-drag or two fingers to pan, scroll or pinch to zoom, plus Auto-rotate and Reset view. Items without a model, or whose model fails to load, show their image. The viewer script loads only when a model is shown. The "3D model" filter appears once some items in a section have one.
+
+- `model` on an item: a path or URL to a `.glb` (for hand-made or local files in `models/`).
+- `gameModel` on an item (set by `tools/apply_models.py`): the site loads `<game.modelBase>/<gameModel>.<game.modelExt>` (default ext `glb`). With `modelBase` `"3d"` the Worker serves `/3d/<key>.glb` from the bucket's `models/` prefix.
+
+Game models are not stored in the repo. Pipeline (like the images):
+
+1. Export: reskate-backporter's `cosmetic-export` writes a GLB per item. Save each as `RAW/<gamePath>.glb` so its path is the item's key. Today it exports one item per run and leaves textures as separate PNGs (no material in the GLB), so models show untextured until the exporter embeds them.
+2. Optimize: `python3 -I tools/prepare_models.py RAW WEB --names-from data/cosmetics.json` (Node.js; runs `gltf-transform optimize`). Defaults: meshopt geometry, WebP textures, longest texture side 1024, no simplification. Options: `--compress draco|quantize|none`, `--texture-compress avif|ktx2|none`, `--texture-size N`, `--size REGEX=N` per path, `--simplify-ratio 0.5`, `--extra=<any optimize flag>`. Reruns skip finished files. A 700 KB test model became 114 KB.
+3. Upload: `python3 -I tools/upload_images.py WEB --bucket skate-cosmetics-images --prefix models/ --wrangler`.
+4. Link: `python3 -I tools/apply_models.py WEB --model-base 3d` sets `gameModel` on every item whose `gamePath` equals a model's key (exact, case-insensitive; `--key id` to match ids). It also accepts a text file of keys. Re-run it after `import_game_catalog.py`.
+
+Keep scale and orientation consistent across exports (Y up, metres) so the viewer needs no per-item tuning.
 
 ## Profiles
 

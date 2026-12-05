@@ -134,6 +134,9 @@ function route() {
 
 function render() {
   const { page, arg, params } = route();
+  // Phones: a page change closes the search field that the magnifier opened.
+  document.querySelector('.topbar')?.classList.remove('search-open');
+  document.getElementById('search-toggle')?.setAttribute('aria-expanded', 'false');
   // Top-nav highlight: Home, Collection, or the group the browse page is showing.
   const grp = page === 'browse' ? (canonicalGroup(params.get('group') || '') || (params.get('cat') ? groupOf(params.get('cat')) : '')) : '';
   document.querySelectorAll('[data-nav]').forEach(a => {

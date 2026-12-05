@@ -44,6 +44,15 @@ class ImageTools(unittest.TestCase):
         upload_images.main([str(d / 'webp'), '--bucket', 'bk', '--dry-run'], client=s3)
         self.assertEqual(s3.puts, [])
 
+    def test_wrangler_list(self):
+        d = Path(tempfile.mkdtemp())
+        (d / 'thumbnail/tool').mkdir(parents=True)
+        (d / 'thumbnail/tool/a.webp').write_bytes(b'x')
+        lst = upload_images.wrangler_list(d)
+        self.assertEqual([e['key'] for e in lst], ['thumbnail/tool/a.webp'])
+        self.assertTrue(lst[0]['file'].endswith('a.webp'))
+        self.assertEqual(upload_images.main([str(d), '--bucket', 'bk', '--wrangler', '--dry-run']), 0)
+
 
 if __name__ == '__main__':
     unittest.main()

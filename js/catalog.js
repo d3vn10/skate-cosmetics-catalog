@@ -185,6 +185,7 @@ export function registerSubtypes(config) {
       label: f.label,
       categories: f.categories || [],
       sub: true,
+      tabs: !!f.tabs,
       get: it => subtypeOf(it, f.source, rules, f.categories),
       name: v => v,
       order: [...new Set(rules.map(r => r.label))],

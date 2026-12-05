@@ -8,7 +8,7 @@
         "build-kit"
       ],
       "source": "folder",
-      "_about": "Main build-kit categories (RAMP, RAIL, PAD, PROP, INTERACTIVE). Provisional: RAMP, RAIL, PAD and PROP map from folder names. INTERACTIVE has no rule yet: vert, bowl, bank, block and stair folders stay unmapped until the game's BuildKitItemData type field confirms them.",
+      "_about": "Shown in the Q/E row on the build-kit page (RAMP, RAIL, PAD, PROP). Provisional: RAMP, RAIL, PAD and PROP map from folder names. INTERACTIVE has no rule yet: vert, bowl, bank, block and stair folders stay unmapped until the game's BuildKitItemData type field confirms them.",
       "rules": [
         {
           "label": "RAMP",
@@ -26,146 +26,8 @@
           "label": "PROP",
           "match": "bkprops|bkpropsurban|bkpropsfurniture|bkpropsindustrial|bkpropshome"
         }
-      ]
-    },
-    {
-      "key": "type",
-      "label": "Type",
-      "categories": [
-        "tops",
-        "bottoms",
-        "outfits",
-        "shoes",
-        "hats",
-        "eyewear"
       ],
-      "source": "tokens",
-      "rules": [
-        {
-          "label": "Costume bottoms",
-          "match": "bottomcostume"
-        },
-        {
-          "label": "Costume shoes",
-          "match": "shoecostume|slipperanimal|slipperhotdog|workbootdemon"
-        },
-        {
-          "label": "Costume heads",
-          "match": "headwearcostume|maskcostume"
-        },
-        {
-          "label": "Underwear",
-          "match": "bottomunderwear|undershort"
-        },
-        {
-          "label": "Overalls",
-          "match": "outfitoveralls|overalls.*"
-        },
-        {
-          "label": "Dresses",
-          "match": "outfitdress|dress.*"
-        },
-        {
-          "label": "Onesies",
-          "match": "outfitonesie|onesie.*"
-        },
-        {
-          "label": "Swimsuits",
-          "match": "outfitswimsuit"
-        },
-        {
-          "label": "Robes",
-          "match": "outfitrobe|robe.*"
-        },
-        {
-          "label": "Shorts",
-          "match": "bottomshorts|shorts|shorttight|bikemidthigh|jeancutoffs"
-        },
-        {
-          "label": "Skirts",
-          "match": "bottomskirt|skirt.*"
-        },
-        {
-          "label": "Jackets & coats",
-          "match": "topjacket|.*jacket.*|topcoat|puffer.*|coachnylon|motorcycle"
-        },
-        {
-          "label": "Pants",
-          "match": "bottompants|.*pants|jeans.*|cargo.*|chino.*|track.*|baggydenim|legging.*|joggertech.*|xplcargo"
-        },
-        {
-          "label": "Tanks",
-          "match": "tank.*|.*sleeveless"
-        },
-        {
-          "label": "Vests",
-          "match": "topvest|vest.*"
-        },
-        {
-          "label": "Hoodies & sweatshirts",
-          "match": "hoodie.*|sweatshirt.*|topsweater"
-        },
-        {
-          "label": "Bras",
-          "match": "topbra|sportsbanded"
-        },
-        {
-          "label": "Polos",
-          "match": "polo.*"
-        },
-        {
-          "label": "Button-ups",
-          "match": "buttonup.*|single3btnclosed"
-        },
-        {
-          "label": "Long sleeves",
-          "match": "longsleeve.*|raglan.*|tshirtoverlongsleeve"
-        },
-        {
-          "label": "T-shirts",
-          "match": "topshirt|shirt|tshirt.*"
-        },
-        {
-          "label": "Sneakers",
-          "match": "shoesneaker"
-        },
-        {
-          "label": "Flats & slip-ons",
-          "match": "shoeflat|clogkitchen|slipon.*|flatslipper|derby"
-        },
-        {
-          "label": "Bucket hats",
-          "match": "hatbucket"
-        },
-        {
-          "label": "Beanies",
-          "match": "beanie.*"
-        },
-        {
-          "label": "Ball caps",
-          "match": "ballcap.*|newsboycap|capdocker|cowboyhat|crownnewyears"
-        },
-        {
-          "label": "Masks",
-          "match": "headwearmask|mask.*|balaclava.*"
-        },
-        {
-          "label": "Helmets",
-          "match": "headwearhelmet|helmet.*|hardhat.*"
-        },
-        {
-          "label": "Other hats",
-          "match": "headwearhat|hat.*"
-        },
-        {
-          "label": "Sunglasses",
-          "match": "sunglasses.*|.*shades|wraparound|shieldaviator"
-        },
-        {
-          "label": "Glasses",
-          "match": "eyeglasses.*|eyewearglasses|.*halfrim|doublebridge.*"
-        }
-      ]
+      "tabs": true
     },
     {
       "key": "fit",

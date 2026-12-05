@@ -245,6 +245,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .detail .brand-line { font: 400 24px var(--font-label); color: var(--muted); letter-spacing: .04em; padding-right: 60px; }
 .rank-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .rarity-badge { display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px 4px 8px; background: color-mix(in srgb, var(--rarity, #9aa4b2) 55%, #fff); color: #1a0f33; font-size: 17px; }
+.rarity-badge .rar { width: 22px; height: 22px; object-fit: contain; flex: none; }
 .rarity-badge i { width: 10px; height: 10px; background: currentColor; transform: rotate(45deg); }
 .detail h1 { font-size: clamp(24px, 2.6vw, 34px); text-transform: none; font-weight: 800; line-height: 1.1; }
 .facts { display: grid; grid-template-columns: max-content 1fr; gap: 5px 16px; margin: 2px 0; }
@@ -361,7 +362,27 @@ a.tag:hover { background: rgba(255,255,255,.2); }
 .brand-chip[aria-pressed="true"] small { color: rgba(0,0,0,.6); }
 .brand-row[data-style="medium"] .brand-chip { padding: 6px 12px 4px; font-size: 20px; }
 .brand-row[data-style="medium"] .brand-chip img { height: 40px; }
+/* a logo stands for the name: the name stays for screen readers, and shows when the logo is missing */
+.brand-row[data-style="medium"] .brand-chip.has-logo { padding: 5px 12px; }
+.brand-row[data-style="medium"] .brand-chip.has-logo .brand-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.brand-row[data-style="medium"] .brand-chip img { max-width: 120px; object-fit: contain; }
+.brand-chip.has-logo[data-tile="light"], .brand-line.has-logo[data-tile="light"] { background: #dfe2e8; }
+.brand-chip.has-logo[data-tile="light"]:hover { background: #fff; }
+.brand-chip.has-logo[data-tile="light"] small { color: #555; }
 
 /* site-wide disclaimer */
 .site-foot { margin-top: 40px; padding: 18px 16px 28px; text-align: center; border-top: 1px solid var(--border); color: var(--muted); font: 400 14px/1.4 var(--font-label); letter-spacing: .02em; }
 .site-foot p { margin: 0 auto; max-width: 760px; }
+
+/* game UI icons (private bucket; each one is optional) */
+.uic { display: inline-block; vertical-align: middle; object-fit: contain; }
+.facts .cur { width: 18px; height: 18px; margin: -3px 6px 0 0; }
+.mark .mk-img { width: 20px; height: 22px; flex: none; filter: drop-shadow(1px 2px 0 rgba(0,0,0,.45)); }
+.mark.big .mk-img { width: 34px; height: 38px; }
+.card .corner .ck { width: 15px; height: 15px; margin: 1px -1px 0 0; }
+/* brand on the item page */
+.detail .brand-line.has-brand { display: flex; width: fit-content; max-width: calc(100% - 60px); align-items: center; gap: 8px; text-decoration: none; padding-right: 0; color: var(--muted); }
+.detail .brand-line.has-brand:hover { color: var(--text); }
+.detail .brand-line.has-logo { padding: 4px 10px; background: var(--tile); border-radius: var(--radius); }
+.detail .brand-line.has-logo img { height: 34px; max-width: 150px; object-fit: contain; display: block; }
+.detail .brand-line.has-logo .brand-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

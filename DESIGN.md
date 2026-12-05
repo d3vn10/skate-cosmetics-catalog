@@ -69,7 +69,7 @@ Apparel, Skateboard, Build kit and Profile are separate catalogs. On a section p
 - Grid items, filter and facet values, counts, sub-type rows and the Q/E row come only from that section.
 - The section switcher is the top nav. The group row (with per-section counts) shows only on the All page.
 - The top-right count is the section's own total on section pages. Home and the collection show the overall total. The All page shows none.
-- Brand filters sit in a row under the category row, on section pages only. Brands come from data/brands.json (exact item ids). A brand logo is optional; the name is the fallback. Hidden when no item in the section has a brand.
+- Brand filters sit in a row under the category row, on section pages only. Brands come from data/brands.json: an item gets a brand when one of the brand's tokens is a whole word of its game file name (or its id is in `itemBrands`). A brand logo is optional; the name is the fallback. Hidden when no item in the section has a brand.
 - Old section links (group=deck) redirect to Skateboard.
 - Search from a section page stays in that section. Search from home or the collection is global.
 - "More from <set>" on an item page stays in the item's section. "More <category>" already does.
@@ -122,6 +122,13 @@ Screenshots (1440x900 desktop, 390x844 mobile): `home-desktop`, `apparel-desktop
 - Card tilts: every 11th (+4) at -.8deg, every 17th (+9) at .6deg. List and details views have no tilt.
 - Wobble: `js/wobble.js`, one random element every 2.5-6 s, .7s ease-out. `prefers-reduced-motion` disables all transitions and animation.
 - Focus ring: 3px white, 2px offset.
+
+### Brand logos and UI icons
+- Both come from the game textures and live in the private bucket, not in the repo: brand logos at `/img/brands/<texture>.webp` (`logo` in data/brands.json), UI icons at `/img/ui/<texture>.webp` (data/ui-icons.json, keyed `currency.*`, `rarity.*`, `platform.*`, `event.*`, `pass.*`, `ui.*`).
+- Every image is optional. A missing logo shows the brand name as text; a missing icon shows nothing (the owned corner shows its ✓). Nothing may break without the bucket, so the baseline screenshots are taken without images and show text chips.
+- Medium brand chips: logo 40px tall, at most 120px wide, `object-fit: contain`, on `--tile`; `tile: "light"` puts a dark logo on #dfe2e8. The name stays in the DOM for screen readers and shows only when there is no logo. On the item page the brand is a link (same logo, 34px tall) to that brand within the item's section.
+- Icons: rarity badge 22px (replaces the diamond when the game icon exists), currency 18px before the price, event/platform marks 20px (34px on the item page), owned corner check 15px.
+- Do not put brand logos or game icons in screenshots in the repo.
 
 ### Season panel (home)
 - A dark panel (`--panel` with grain) centered under the grid: width fit-content, padding 12px 18px, margin-top 34px, gap 8px. Season tiles are 36px Anton numbers on #f2f2f2. The last (current) season is blue with black text and tilted `--tilt-b`.

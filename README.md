@@ -145,3 +145,13 @@ Game thumbnails are not stored in this repo. They live in a private Cloudflare R
 4. Turn images on: `--image-base img` on the importer, or set `game.imageBase` to `"img"` in `data/cosmetics.json`. Items then use `<imageBase>/<gameThumb>.webp`; a missing image falls back to the category glyph.
 
 The Worker binds the bucket, so the bucket must exist before this config is deployed.
+
+### Brand logos and UI icons
+
+Same bucket and Worker. The pages ask for them by exact texture name from two configs (`logo` per brand in `data/brands.json`, `icons` in `data/ui-icons.json`), so the staging tool copies exactly those:
+
+1. Stage: `python3 -I tools/stage_assets.py STAGED --ui UI_PNG_DIR --brands BRAND_PNG_DIR` (the game's UI and brand textures; lists missing names and fails on them unless `--allow-missing`).
+2. Optimize: `python3 -I tools/prepare_images.py STAGED WEBPS --quality 80 --size '^brands/=320' --max-dim 256`
+3. Upload: `python3 -I tools/upload_images.py WEBPS --bucket skate-cosmetics-images --wrangler`
+
+Keys come out as `ui/<texture>.webp` and `brands/<texture>.webp`, which the Worker serves at `/img/ui/...` and `/img/brands/...`. A missing image never breaks a page: logos fall back to the brand name, icons to nothing. To add a brand, add it to `data/brands.json` (`tokens` are whole words of the item's game file name; `logo` is optional) and stage again. To add an icon, add a key to `data/ui-icons.json`. Brand textures that are not brands (graphic themes, other games) stay out.

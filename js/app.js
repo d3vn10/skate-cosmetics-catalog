@@ -43,6 +43,13 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({
 }[c]));
 
 const fmtPrice = it => it.price == null ? '—' : `${it.price.toLocaleString()}${it.currency ? ' ' + it.currency : ''}`;
+const slug = v => String(v ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+// Game UI icon by key (data/ui-icons.json, e.g. "rarity.epic"). Returns '' when the key or its image is missing;
+// a failed load removes the image (or swaps in data-fallback text) via the error listener at the bottom.
+const iconTag = (key, cls = '', fallback = '') => {
+  const url = catalog.iconUrl(key);
+  return url ? `<img class="uic ${cls}" src="${esc(url)}" alt="" loading="lazy" decoding="async"${fallback ? ` data-fallback="${esc(fallback)}"` : ''}>` : '';
+};
 const statusLabel = st => ({ owned: 'Owned', wishlist: 'Wishlist', none: 'Not owned' })[st];
 const browseHref = params => '#/browse' + (params && Object.keys(params).length ? '?' + new URLSearchParams(params) : '');
 const isImageUrl = v => /^(data:image\/|https?:|\/|\.\/|img\/)/.test(v || '');
@@ -75,10 +82,22 @@ function markHTML(r, big = false) {
     svg = markIcons.scout(inner);
     return `<span class="mark pass ${r.tier === 'premium' ? 'gold' : 'silver'}${big ? ' big' : ''}" title="${esc(label)}">${svg}${big ? `<span>${esc(label)}</span>` : ''}</span>`;
   }
-  if (r.type === 'event') svg = r.how === 'sold' ? markIcons.sold : markIcons.event;
+  // An explicit icon key wins; otherwise events look up event.<name> and exclusives platform.<platform or name>.
+  const keys = [r.icon, r.type === 'event' ? `event.${slug(r.name)}` : `platform.${slug(r.platform || r.name)}`];
+  const iconKey = keys.find(k => k && catalog.iconUrl(k));
+  if (iconKey) svg = iconTag(iconKey, 'mk-img');
+  else if (r.type === 'event') svg = r.how === 'sold' ? markIcons.sold : markIcons.event;
   else svg = markIcons.exclusive;
   const cls = r.type === 'event' ? `event ${r.how === 'sold' ? 'sold' : 'earned'}` : `exclusive ${esc(r.kind || '')}`;
   return `<span class="mark ${cls}${big ? ' big' : ''}" title="${esc(label)}">${svg}${big ? `<span>${esc(label)}</span>` : ''}</span>`;
+}
+
+// Brand name on the item page; with a logo it links to that brand's items.
+function brandLineHTML(item) {
+  const b = item.brand && (catalog.brands.byId.get(item.brand) || { id: item.brand, name: item.brand });
+  if (!b) return `<div class="brand-line">${esc(catalog.game.name || '')}</div>`;
+  const logo = b.logoUrl ? `<img src="${esc(b.logoUrl)}" alt="" loading="lazy">` : '';
+  return `<a class="brand-line has-brand${logo ? ' has-logo' : ''}"${b.tile ? ` data-tile="${esc(b.tile)}"` : ''} href="${browseHref({ group: groupOf(item.category), brand: b.id })}" title="More ${esc(b.name)} items">${logo}<span class="brand-name">${esc(b.name)}</span></a>`;
 }
 
 function districtHTML(it, big = false) {
@@ -313,8 +332,8 @@ function buildBrandRow(counts) {
   host.innerHTML = vals.map(v => {
     const b = catalog.brands.byId.get(v) || { id: v, name: v };
     const n = counts.brand.get(v) || 0;
-    const logo = b.logo ? `<img src="${esc(b.logo)}" alt="" loading="lazy">` : '';
-    return `<button type="button" class="brand-chip" data-brand-pick="${esc(v)}" aria-pressed="${sel.has(v)}" title="${esc(b.name)} (${n})">${logo}<span class="brand-name">${esc(b.name)}</span><small>${n}</small></button>`;
+    const logo = b.logoUrl ? `<img src="${esc(b.logoUrl)}" alt="" loading="lazy">` : '';
+    return `<button type="button" class="brand-chip${logo ? ' has-logo' : ''}"${b.tile ? ` data-tile="${esc(b.tile)}"` : ''} data-brand-pick="${esc(v)}" aria-pressed="${sel.has(v)}" title="${esc(b.name)} (${n})">${logo}<span class="brand-name">${esc(b.name)}</span><small>${n}</small></button>`;
   }).join('');
 }
 
@@ -488,7 +507,7 @@ function cardHTML(it) {
     <div class="art">${artHTML(it)}${marks ? `<span class="marks">${marks}</span>` : ''}</div>
     <div class="strip"><i class="gem" title="${esc(it.rarityName)}"></i><span class="name">${esc(it.name)}</span></div>
     <div class="meta">${[it.categoryName, it.rarityName, it.addedIn ? `Build ${it.addedIn}` : '', ...it.rewards.map(rewardLabel)].filter(Boolean).map(m => `<span>${esc(m)}</span>`).join('')}</div>
-    ${st !== 'none' ? `<span class="corner ${st}" aria-hidden="true">${st === 'owned' ? '✓' : '★'}</span>` : ''}
+    ${st !== 'none' ? `<span class="corner ${st}" aria-hidden="true">${st === 'owned' ? iconTag('ui.owned', 'ck', '✓') || '✓' : '★'}</span>` : ''}
   </a>`;
 }
 
@@ -562,9 +581,9 @@ function renderItem(id) {
       </div>
       <div class="detail">
         <a class="cat-badge" href="${browseHref({ cat: item.category })}" title="More ${esc(item.categoryName)}" aria-label="Category: ${esc(item.categoryName)}">${iconSVG(item.category)}</a>
-        <div class="brand-line">${esc(item.brand || catalog.game.name || '')}</div>
+        ${brandLineHTML(item)}
         <div class="rank-row">
-          <span class="rarity-badge" style="--rarity:${esc(item.rarityColor)}"><i></i>${esc(item.rarityName || 'Unconfirmed')}</span>
+          <span class="rarity-badge" style="--rarity:${esc(item.rarityColor)}">${iconTag(`rarity.${item.rarity}`, 'rar') || '<i></i>'}${esc(item.rarityName || 'Unconfirmed')}</span>
           ${districtHTML(item, true)}
         </div>
         <h1>${esc(item.name)}</h1>
@@ -575,7 +594,7 @@ function renderItem(id) {
           <button type="button" class="btn wish" data-status="wishlist">Wishlist</button>
         </div>
         <dl class="facts">
-          <dt>Price</dt><dd>${esc(fmtPrice(item))}</dd>
+          <dt>Price</dt><dd>${item.price != null ? iconTag(`currency.${slug(item.currency)}`, 'cur') : ''}${esc(fmtPrice(item))}</dd>
           ${set ? `<dt>Set / pack</dt><dd><a href="${browseHref({ set })}">${esc(set)}</a></dd>` : ''}
           ${item.source && !set ? `<dt>Source</dt><dd>${esc(item.source)}</dd>` : ''}
           ${item.addedIn ? `<dt>Added in</dt><dd><a href="${browseHref({ added: item.addedIn })}">Build ${esc(item.addedIn)}</a></dd>` : ''}
@@ -785,6 +804,14 @@ function wireEvents() {
       if (name !== null) { store.createProfile(name); location.hash = '#/profiles'; }
     }
   });
+  // Images served from the private bucket may be missing: icons fall back to their text (or vanish), logos fall back to the name.
+  document.addEventListener('error', e => {
+    const img = e.target;
+    if (!(img instanceof HTMLImageElement)) return;
+    const logoHost = img.closest('.brand-chip, .brand-line');
+    if (logoHost) { logoHost.classList.remove('has-logo'); img.remove(); }
+    else if (img.classList.contains('uic')) img.dataset.fallback ? img.replaceWith(img.dataset.fallback) : img.remove();
+  }, true);
   document.addEventListener('click', e => { if (!ripMenu.hidden && !e.target.closest('#rip-menu, #rip')) toggleRipMenu(false); });
 
   // The top-bar search box drives the same filter state (and URL) as everything else.

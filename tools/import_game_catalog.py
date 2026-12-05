@@ -43,21 +43,34 @@ def scalar(v):
     return ''
 
 
+def pretty(t):
+    t = t.replace('_', ' ').strip()
+    return t[0].upper() + t[1:] if t.islower() else t
+
+
+def path_names(basename, cfg):
+    """(short, full): the path with and without the kind words (own_/gen_/numbers always dropped)."""
+    strip = set(cfg.get('nameStripTokens', []))
+    kinds = tuple(cfg.get('nameKindWords', []))
+    toks = [t for t in basename.split('_') if t and not t.isdigit() and t not in strip]
+    short = toks[1:] if toks and kinds and toks[0].startswith(kinds) and len(toks) > 1 else toks
+    cap = lambda ts: ' '.join(t.capitalize() for t in ts) or basename
+    return cap(short), cap(toks)
+
+
 def derive_name(item, basename, cfg):
-    """(name, source). Game-provided text first, then a readable form of the path."""
+    """(name, source, full_path_name). Game-provided text first, then a readable form of the path.
+    With nameSkipLowercaseWord a one-word all-lowercase game name ('balloon', 'urban') is treated as a
+    generic label and the path-derived name is used instead."""
+    short, full = path_names(basename, cfg)
     for f in cfg.get('nameFields', []):
         for k, v in item.get('fields', {}).items():
             if k.lower() == f.lower() and scalar(v):
                 t = scalar(v)
-                if t.islower() and ' ' not in t:
-                    t = t[0].upper() + t[1:]
-                return t, 'game'
-    strip = set(cfg.get('nameStripTokens', []))
-    kinds = tuple(cfg.get('nameKindWords', []))
-    toks = [t for t in basename.split('_') if t and not t.isdigit() and t not in strip]
-    if toks and kinds and toks[0].startswith(kinds):
-        toks = toks[1:] or toks
-    return ' '.join(t.capitalize() for t in toks) or basename, 'path'
+                if cfg.get('nameSkipLowercaseWord') and t.islower() and ' ' not in t and '_' not in t:
+                    continue
+                return pretty(t), 'game', full
+    return short, 'path', full
 
 
 def thumbs(item, cfg):
@@ -155,12 +168,12 @@ def main(argv=None):
             c['origin'] = 'curated-linked'
             stats['linked'] += 1
             continue
-        name, src = derive_name(latest, base, cfg)
+        name, src, full_name = derive_name(latest, base, cfg)
         item = {
             'id': f"{rule['category']}_{slug(base)}", 'name': name, 'category': rule['category'],
             'rarity': 'unconfirmed', 'price': None, 'currency': '', 'source': '', 'description': '',
             'tags': [f'build-{b}' for b in builds] + list(rule.get('tags', [])),
-            'origin': 'game-data', 'nameSource': src, **meta,
+            'origin': 'game-data', 'nameSource': src, '_full': full_name, **meta,
         }
         if builds != labels:
             item['tags'].append(f'only-in-{builds[0]}' if len(builds) == 1 else 'partial-builds')
@@ -172,13 +185,31 @@ def main(argv=None):
         new_items.append(item)
         stats[rule['category']] += 1
 
-    # same name twice in a category: add the variant number so cards can be told apart
-    by_name = Counter((i['category'], i['name']) for i in new_items)
+    # Same name twice in a category: add the variant number; if that still collides use the full path
+    # name (kind words kept); as a last resort the whole file name. Overridden names are left alone.
+    taken = Counter((i['category'], i['name']) for i in manifest['items'])
+    groups = defaultdict(list)
     for i in new_items:
-        if by_name[(i['category'], i['name'])] > 1 and i.get('nameSource') != 'override':
-            m = re.search(r'_(\d+)$', i['gamePath'])
-            if m and 'name' not in overrides.get(i['gamePath'], {}):
-                i['name'] += f' ({int(m.group(1))})'
+        groups[(i['category'], i['name'])].append(i)
+    num = lambda i: (re.search(r'_(\d+)$', i['gamePath']) or [None, None])[1]
+    for (cat, name), grp in groups.items():
+        grp = [i for i in grp if 'name' not in overrides.get(i['gamePath'], {})]
+        if len(grp) <= 1 and not taken[(cat, name)]:
+            continue
+        cands = [
+            lambda i: f"{name} ({int(num(i))})" if num(i) else name,
+            lambda i: f"{i['_full']} ({int(num(i))})" if num(i) else i['_full'],
+            lambda i: i['gamePath'].rsplit('/', 1)[-1],
+        ]
+        for c in cands:
+            names = [c(i) for i in grp]
+            clash = any(taken[(cat, n)] for n in names)
+            if len(set(names)) == len(grp) and not clash:
+                for i, n in zip(grp, names):
+                    i['name'] = n
+                break
+    for i in new_items:
+        i.pop('_full', None)
 
     manifest['items'] += new_items
     note = ('Game-data items come straight from the game files (builds ' + ', '.join(labels) + '). Their rarity and price are not '

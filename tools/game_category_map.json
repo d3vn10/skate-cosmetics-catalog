@@ -44,7 +44,8 @@
     "large": "^thumbnail/(tool|pcard)/.*_lrg$",
     "type": "TextureAsset"
   },
+  "nameSkipLowercaseWord": true,
   "nameFields": ["DisplayName", "CustomizationItemId"],
   "nameStripTokens": ["own", "gen", "generic"],
-  "nameKindWords": ["bottom", "top", "shoe", "headwear", "eyewear", "outfit", "sock", "deck", "sticker", "truck", "custhair", "custeye", "tattoo", "costume", "pcard", "rctn", "fltr", "comm", "wheelcolor", "sb", "handwear", "custbody", "bk"]
+  "nameKindWords": ["bottom", "top", "shoe", "headwear", "eyewear", "outfit", "sock", "deck", "sticker", "truck", "custhair", "custeye", "tattoo", "costume", "pcard", "rctn", "fltr", "comm", "wheelcolor", "sb", "handwear", "custbody", "bk", "deckgrip", "deckgraphic"]
 }

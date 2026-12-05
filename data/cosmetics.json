@@ -2,7 +2,9 @@
   "game": {
     "name": "skate.",
     "subtitle": "Cosmetics Catalog",
-    "notes": "Item names and sources come from EA's official season posts and store listings. Per-item rarity and SVB prices are not published, so most items are marked Unconfirmed and have no price. Seasons and the skate.Pass ended on Dec 1, 2026. Game-data items come straight from the game files (builds 60929, 61013). Their rarity and price are not in the data, so they show as Unconfirmed with no price, and names marked nameSource \"path\" are derived from file paths."
+    "notes": "Item names and sources come from EA's official season posts and store listings. Per-item rarity and SVB prices are not published, so most items are marked Unconfirmed and have no price. Seasons and the skate.Pass ended on Dec 1, 2026. Game-data items come straight from the game files (builds 60929, 61013). Their rarity and price are not in the data, so they show as Unconfirmed with no price, and names marked nameSource \"path\" are derived from file paths.",
+    "imageBase": "img",
+    "imageExt": "webp"
   },
   "currencies": [
     {

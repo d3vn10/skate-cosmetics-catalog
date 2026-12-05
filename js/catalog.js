@@ -38,6 +38,10 @@ function normalize(data) {
     };
     it.thumbnail = raw.thumbnail || imageFor(raw.gameThumb) || undefined;
     it.thumbnailLarge = raw.thumbnailLarge || imageFor(raw.gameThumbLarge) || undefined;
+    it.addedIn = raw.addedIn || (raw.gameBuilds?.length ? [...raw.gameBuilds].sort()[0] : '');
+    it.rewards = rewardsOf(raw);
+    it.season = seasonOf(raw);
+    it.district = raw.district || null; // { id, level } -> see data.districts
     it._search = [it.name, it.id, it.brand, it.source, ...it.tags].filter(Boolean).join(' ').toLowerCase();
     return it;
   });
@@ -45,8 +49,22 @@ function normalize(data) {
   const catCounts = new Map();
   items.forEach(i => catCounts.set(i.category, (catCounts.get(i.category) || 0) + 1));
 
+  // Season pass badges show the season's final reward. data.seasons[].finalReward (an item id) wins;
+  // otherwise the costume on that season's premium track is used, when the manifest has one.
+  const seasons = new Map((data.seasons || []).map(x => [String(x.id), { ...x }]));
+  items.forEach(i => {
+    const pass = i.rewards.find(r => r.type === 'pass');
+    if (!pass) return;
+    const k = String(pass.season);
+    if (!seasons.has(k)) seasons.set(k, { id: k, name: k === '0' ? 'Early access' : `Season ${k}` });
+    const s = seasons.get(k);
+    if (!s.finalReward && pass.tier === 'premium' && i.category === 'costumes') s.finalReward = i.id;
+  });
+
   return {
     game: data.game || {},
+    seasons,
+    districts: new Map((data.districts || []).map(d => [d.id, d])),
     categories,
     rarities,
     items,
@@ -66,6 +84,37 @@ export const GROUPS = [
 ];
 export const groupOf = cat => GROUPS.find(g => g.cats.includes(cat))?.id ?? 'other';
 
+// ---------- how an item is obtained ----------
+// Markers come from item.rewards when the manifest has it, e.g.
+//   { "type": "pass", "season": 3, "tier": "free" | "premium" }
+//   { "type": "event", "name": "Halloween", "how": "earned" | "sold" }
+//   { "type": "exclusive", "name": "Xbox Game Pass", "kind": "platform" | "fundraiser" | "pack" }
+// and are otherwise derived from the existing tags/source so current data shows something.
+const seasonOf = raw => {
+  const t = (raw.tags || []).find(x => /^season-\d+$/.test(x));
+  return t ? Number(t.slice(7)) : (raw.tags || []).includes('early-access') ? 0 : null;
+};
+
+export function rewardsOf(raw) {
+  if (Array.isArray(raw.rewards)) return raw.rewards;
+  const tags = raw.tags || [];
+  const out = [];
+  const season = seasonOf(raw);
+  if (tags.includes('pass-free') || tags.includes('pass-premium')) {
+    out.push({ type: 'pass', season: season ?? 0, tier: tags.includes('pass-premium') ? 'premium' : 'free' });
+  }
+  const src = (raw.source || '').replace(/\s*\(\s*\$[^)]*\)\s*$/, '').trim();
+  if (/pack/i.test(src) && !out.length) {
+    out.push({ type: 'exclusive', name: src, kind: 'pack', limited: tags.includes('exclusive') });
+  }
+  return out;
+}
+
+export const rewardLabel = r => r.type === 'pass'
+  ? `${r.season === 0 ? 'Early access' : `Season ${r.season}`} pass · ${r.tier === 'premium' ? 'Premium' : 'Free'}`
+  : r.type === 'event' ? `${r.name} event · ${r.how === 'sold' ? 'Sold' : 'Earned'}`
+  : r.name || 'Exclusive';
+
 // ---------- facets ----------
 
 const cleanSet = s => (s || '').replace(/\s*\(\s*\$[^)]*\)\s*$/, '').trim();
@@ -81,15 +130,17 @@ export const FACETS = [
     get: i => (i.rarity ? [i.rarity] : []),
     name: (v, c) => c.rarities.find(r => r.id === v)?.name ?? v },
   { key: 'brand', label: 'Brand', get: i => (i.brand ? [i.brand] : []), name: v => v },
-  { key: 'build', label: 'Game build',
-    get: i => [...(i.gameBuilds || []), ...i.tags.filter(t => t.startsWith('only-in-')).map(t => 'only-' + t.slice(8))],
-    name: v => (v.startsWith('only-') ? `Only in ${v.slice(5)}` : `In build ${v}`),
-    sort: (a, b) => b.localeCompare(a) },
+  { key: 'added', label: 'Added in build', get: i => (i.addedIn ? [i.addedIn] : []), name: v => `Build ${v}`, sort: (a, b) => b.localeCompare(a) },
+  { key: 'reward', label: 'How to get',
+    get: i => i.rewards.map(r => r.type === 'pass' ? `pass-${r.tier}` : r.type === 'event' ? `event-${r.how || 'earned'}` : `exclusive-${r.kind || 'other'}`)
+      .concat(i.district ? ['district'] : []),
+    name: v => ({ 'pass-free': 'Season pass · free', 'pass-premium': 'Season pass · premium', 'event-earned': 'Event reward',
+      'event-sold': 'Event bundle (sold)', 'exclusive-pack': 'Packs & bundles', 'exclusive-platform': 'Platform exclusive',
+      'exclusive-fundraiser': 'Fundraiser', 'exclusive-other': 'Exclusive', district: 'District box' })[v] || v },
+  { key: 'season', label: 'Season', get: i => (i.season == null ? [] : [String(i.season)]),
+    name: v => (v === '0' ? 'Early access' : `Season ${v}`), sort: (a, b) => a - b },
   { key: 'set', label: 'Set / pack', get: i => (cleanSet(i.source) ? [cleanSet(i.source)] : []), name: v => v },
   { key: 'art', label: 'Artwork', get: i => [i.thumbnail ? 'yes' : 'no'], name: v => (v === 'yes' ? 'Has artwork' : 'No artwork yet') },
-  { key: 'names', label: 'Name source',
-    get: i => [i.nameSource === 'path' ? 'path' : i.nameSource === 'game' ? 'game' : 'posts'],
-    name: v => ({ game: 'From game files', path: 'Guessed from file path', posts: 'From EA posts' })[v] },
   { key: 'status', label: 'My collection', perProfile: true,
     get: (i, ctx) => [ctx.statusOf(i.id)],
     name: v => ({ owned: 'Owned', wishlist: 'Wishlist', none: 'Not owned' })[v],

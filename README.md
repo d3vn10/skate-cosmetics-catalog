@@ -111,7 +111,9 @@ python3 -I tools/import_game_catalog.py --manifest data/cosmetics.json --out dat
 
 ## Theme
 
-All colors, fonts and card gradients live in `css/theme.css` as CSS variables. Filters are declared in `FACETS` (`js/catalog.js`) and category groups in `GROUPS`; adding a manifest field only needs a new facet entry. Browse state is in the URL (`#/?cat=tops&rarity=epic&sort=newest`).
+See [DESIGN.md](DESIGN.md) for the UI rules (fonts, components, the imperfection rules, data hooks).
+
+All colors, fonts and card gradients live in `css/theme.css` as CSS variables. Filters are declared in `FACETS` (`js/catalog.js`) and category groups in `GROUPS`; adding a manifest field only needs a new facet entry. Browse state is in the URL (`#/browse?cat=tops&rarity=epic&sort=newest`).
 
 ## Game images (private R2 bucket)
 

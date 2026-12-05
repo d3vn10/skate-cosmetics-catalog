@@ -7,12 +7,12 @@
       "categories": [
         "build-kit"
       ],
-      "source": "folder",
-      "_about": "Shown in the Q/E row on the build-kit page (RAMP, RAIL, PAD, PROP). Provisional: RAMP, RAIL, PAD and PROP map from folder names. INTERACTIVE has no rule yet: vert, bowl, bank, block and stair folders stay unmapped until the game's BuildKitItemData type field confirms them.",
+      "source": "tokens",
+      "_about": "Shown in the Q/E row on the build-kit page. Grouped by the file name's kit token (own_<token>_...), because folders mix groups (bkblocks holds ledges and pads). The game data has no RAMP/RAIL/PAD/PROP/INTERACTIVE field (BuildKitItemData.ScreenshotCategory is finer, 13 values), so this grouping is a working interpretation, not yet checked against the in-game tabs.",
       "rules": [
         {
           "label": "RAMP",
-          "match": "bkramps"
+          "match": "bkramps|bkvert|bkbowl|bkbanks|bkstairs"
         },
         {
           "label": "RAIL",
@@ -20,11 +20,15 @@
         },
         {
           "label": "PAD",
-          "match": "bkpads"
+          "match": "bkpads|bkledges"
         },
         {
           "label": "PROP",
-          "match": "bkprops|bkpropsurban|bkpropsfurniture|bkpropsindustrial|bkpropshome"
+          "match": "bkprops|bkpropsfurniture|bkpropshome|bkpropsindustrial|bkpropsurban|bkindustrial|bkurban"
+        },
+        {
+          "label": "INTERACTIVE",
+          "match": "bkinteractive|bkbounceable"
         }
       ],
       "tabs": true
@@ -100,7 +104,7 @@
       "categories": [
         "build-kit"
       ],
-      "source": "folder",
+      "source": "tokens",
       "rules": [
         {
           "label": "Rails",
@@ -111,14 +115,6 @@
           "match": "bkramps"
         },
         {
-          "label": "Props",
-          "match": "bkprops"
-        },
-        {
-          "label": "Urban props",
-          "match": "bkpropsurban"
-        },
-        {
           "label": "Vert",
           "match": "bkvert"
         },
@@ -127,32 +123,48 @@
           "match": "bkbowl"
         },
         {
-          "label": "Blocks",
-          "match": "bkblocks"
-        },
-        {
-          "label": "Furniture props",
-          "match": "bkpropsfurniture"
-        },
-        {
-          "label": "Industrial props",
-          "match": "bkpropsindustrial"
-        },
-        {
-          "label": "Pads",
-          "match": "bkpads"
-        },
-        {
-          "label": "Home props",
-          "match": "bkpropshome"
-        },
-        {
           "label": "Banks",
           "match": "bkbanks"
         },
         {
           "label": "Stairs",
           "match": "bkstairs"
+        },
+        {
+          "label": "Pads",
+          "match": "bkpads"
+        },
+        {
+          "label": "Ledges",
+          "match": "bkledges"
+        },
+        {
+          "label": "Props",
+          "match": "bkprops"
+        },
+        {
+          "label": "Furniture props",
+          "match": "bkpropsfurniture"
+        },
+        {
+          "label": "Home props",
+          "match": "bkpropshome"
+        },
+        {
+          "label": "Industrial props",
+          "match": "bkpropsindustrial|bkindustrial"
+        },
+        {
+          "label": "Urban props",
+          "match": "bkpropsurban|bkurban"
+        },
+        {
+          "label": "Bounceable",
+          "match": "bkbounceable"
+        },
+        {
+          "label": "Interactive",
+          "match": "bkinteractive"
         }
       ]
     }

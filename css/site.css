@@ -356,3 +356,7 @@ a.tag:hover { background: rgba(255,255,255,.2); }
 .brand-chip[aria-pressed="true"] small { color: rgba(0,0,0,.6); }
 .brand-row[data-style="medium"] .brand-chip { padding: 6px 12px 4px; font-size: 20px; }
 .brand-row[data-style="medium"] .brand-chip img { height: 40px; }
+
+/* site-wide disclaimer */
+.site-foot { padding: 18px 16px 28px; text-align: center; border-top: 1px solid var(--border); color: var(--muted); font: 400 14px/1.4 var(--font-label); letter-spacing: .02em; }
+.site-foot p { margin: 0 auto; max-width: 760px; }

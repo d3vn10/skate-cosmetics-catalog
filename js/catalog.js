@@ -2,11 +2,24 @@
 // Filters are described by FACETS: each one reads a list of values from an item,
 // so adding a facet (or a new manifest field) means adding one entry here.
 
-export async function loadCatalog(url = 'data/cosmetics.json') {
+export async function loadCatalog(url = 'data/cosmetics.json', subtypesUrl = 'data/subtypes.json') {
   const res = await fetch(url, { cache: 'no-cache' });
   if (!res.ok) throw new Error(`Could not load ${url} (HTTP ${res.status})`);
-  return normalize(await res.json());
+  const catalog = normalize(await res.json());
+  try {
+    const sub = await fetch(subtypesUrl, { cache: 'no-cache' });
+    if (sub.ok) registerSubtypes(await sub.json());
+  } catch (err) {
+    console.warn('Sub-types not loaded', err);
+  }
+  return catalog;
 }
+
+// Game file name tokens ("own_bottompants_adidas_trackloose_00001" -> bottompants, adidas, trackloose), used by sub-type rules.
+const tokensOf = raw => (raw.gamePath || '').split('/').pop()
+  .replace(/^own_/, '').replace(/_(\d{5}|default)$/, '')
+  .split('_').map(t => t.toLowerCase()).filter(t => t && t !== 'gen' && t !== 'own');
+const folderOf = raw => ((raw.gamePath || '').split('/')[1] || '').toLowerCase();
 
 function normalize(data) {
   const categories = (data.categories || []).map(c => ({ ...c, short: c.name.replace(/\s*\(.*\)\s*$/, '') }));
@@ -41,6 +54,8 @@ function normalize(data) {
     };
     it.thumbnail = raw.thumbnail || imageFor(raw.gameThumb) || undefined;
     it.thumbnailLarge = raw.thumbnailLarge || imageFor(raw.gameThumbLarge) || undefined;
+    it._tokens = tokensOf(raw);
+    it._folder = folderOf(raw);
     it.addedIn = raw.addedIn || (raw.gameBuilds?.length ? [...raw.gameBuilds].sort()[0] : '');
     it.rewards = rewardsOf(raw);
     it.season = seasonOf(raw);
@@ -151,6 +166,32 @@ export const FACETS = [
     order: ['owned', 'wishlist', 'none'] },
 ];
 
+// ---------- sub-types (data/subtypes.json) ----------
+// Each facet in the config becomes a filter: values come from the rule table, first matching rule wins.
+function subtypeOf(it, source, rules, categories) {
+  if (categories && !categories.includes(it.category)) return [];
+  const cands = source === 'folder' ? [it._folder] : it._tokens;
+  for (const r of rules) if (cands.some(c => r.re.test(c))) return [r.label];
+  return [];
+}
+
+export function registerSubtypes(config) {
+  for (let i = FACETS.length - 1; i >= 0; i--) if (FACETS[i].sub) FACETS.splice(i, 1);
+  for (const f of config.facets || []) {
+    if (FACETS.some(x => x.key === f.key)) { console.warn(`Sub-type key already used: ${f.key}`); continue; }
+    const rules = (f.rules || []).map(r => ({ label: r.label, re: new RegExp(`^(?:${r.match})$`, 'i') }));
+    FACETS.push({
+      key: f.key,
+      label: f.label,
+      categories: f.categories || [],
+      sub: true,
+      get: it => subtypeOf(it, f.source, rules, f.categories),
+      name: v => v,
+      order: [...new Set(rules.map(r => r.label))],
+    });
+  }
+}
+
 export const SORTS = {
   name: { label: 'Name (A–Z)', cmp: (a, b) => a.name.localeCompare(b.name) },
   'name-desc': { label: 'Name (Z–A)', cmp: (a, b) => b.name.localeCompare(a.name) },
@@ -209,6 +250,7 @@ function matches(it, f, ctx, skipFacet) {
   for (const fc of FACETS) {
     const sel = f.sel[fc.key];
     if (!sel.size || fc.key === skipFacet) continue;
+    if (fc.categories && !fc.categories.includes(it.category)) return false;
     if (!fc.get(it, ctx).some(v => sel.has(v))) return false;
   }
   return true;

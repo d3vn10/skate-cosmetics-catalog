@@ -256,6 +256,7 @@ function renderBrowse() {
             <div id="cat-tabs" class="cat-tabs" role="tablist" aria-label="Categories"></div>
             <kbd class="key" title="Next category">E</kbd>
           </div>
+          <div class="sub-tabs" id="sub-tabs" hidden></div>
           <div class="toolbar">
             <button type="button" class="btn ghost filter-toggle" data-action="open-filters">Filters <span id="filter-badge"></span></button>
             <span class="count" id="b-count" aria-live="polite"></span>
@@ -363,7 +364,26 @@ function updateBrowse() {
   document.getElementById('chips').innerHTML = chips.map(([k, v, label]) =>
     `<button type="button" class="chip" data-chip="${esc(k)}" data-val="${esc(v)}" aria-label="Remove filter ${esc(label)}">${esc(label)} <b aria-hidden="true">×</b></button>`).join('');
 
+  buildSubTabs(counts);
   startGrid(items);
+}
+
+// Sub-type rows (Type, Fit, Height, Kit type...) for the category or group on screen. One value at a time.
+function buildSubTabs(counts) {
+  const host = document.getElementById('sub-tabs');
+  const cats = filters.category !== 'all' ? [filters.category]
+    : (filters.group !== 'all' ? (GROUPS.find(g => g.id === filters.group)?.cats || []) : []);
+  const rows = FACETS.filter(fc => fc.sub && fc.categories.some(c => cats.includes(c))).map(fc => {
+    const sel = filters.sel[fc.key];
+    const vals = facetValues(catalog.items, fc, ctx, catalog).filter(v => (counts[fc.key].get(v) || 0) > 0 || sel.has(v));
+    return { fc, sel, vals };
+  }).filter(r => r.vals.length);
+  host.hidden = !rows.length;
+  host.innerHTML = rows.map(({ fc, sel, vals }) => `<div class="sub-row" role="group" aria-label="${esc(fc.label)}">
+      <span class="sub-label">${esc(fc.label)}</span>
+      ${vals.map(v => `<button type="button" class="sub-tab" data-sub="${esc(fc.key)}" data-val="${esc(v)}" aria-pressed="${sel.has(v)}">
+        ${esc(fc.name(v, catalog))} <small>${(counts[fc.key].get(v) || 0).toLocaleString()}</small></button>`).join('')}
+    </div>`).join('');
 }
 
 // Infinite scroll: render one chunk, then append more whenever the sentinel nears the viewport.
@@ -647,6 +667,14 @@ function wireEvents() {
   });
 
   view.addEventListener('click', e => {
+    const sub = e.target.closest('[data-sub]');
+    if (sub) {
+      const set = filters.sel[sub.dataset.sub];
+      const on = set.has(sub.dataset.val);
+      set.clear();
+      if (!on) set.add(sub.dataset.val);
+      applyFilters(); return;
+    }
     const grp = e.target.closest('[data-group]');
     if (grp) { filters.group = grp.dataset.group; filters.category = 'all'; applyFilters(); return; }
     const tab = e.target.closest('[data-cat]');

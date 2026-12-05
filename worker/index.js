@@ -1,6 +1,6 @@
 // Serves /img/* from the private R2 bucket (binding IMAGES) and everything else from the static assets.
 // Keys are the game's texture names plus an extension, e.g. /img/thumbnail/tool/own_sticker_adidas_00001.webp.
-const TYPES = { webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg' };
+const TYPES = { webp: 'image/webp', avif: 'image/avif', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg' };
 
 export default {
   async fetch(request, env) {

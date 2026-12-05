@@ -75,14 +75,15 @@ function normalize(data) {
 
 // Category groups, like the game's Apparel / Accessories / Board panels. Categories missing here fall into "Other".
 export const GROUPS = [
-  { id: 'board', name: 'Board', cats: ['decks', 'trucks', 'wheels', 'griptape', 'stickers'] },
-  { id: 'apparel', name: 'Apparel', cats: ['tops', 'bottoms', 'shoes', 'socks', 'outfits', 'costumes'] },
-  { id: 'accessories', name: 'Accessories', cats: ['hats', 'eyewear', 'accessories', 'hairstyles'] },
-  { id: 'skater', name: 'Skater', cats: ['body', 'tattoos', 'gestures', 'communication'] },
-  { id: 'profile', name: 'Profile', cats: ['player-card'] },
-  { id: 'other', name: 'Other', cats: ['build-kit', 'other'] },
+  // Nav order. Each group shows only its own categories. "other" has no nav slot and is reached through All.
+  { id: 'apparel', name: 'Apparel', cats: ['tops', 'bottoms', 'shoes', 'socks', 'outfits', 'costumes', 'hats', 'eyewear', 'accessories'] },
+  { id: 'deck', name: 'Deck', cats: ['decks', 'trucks', 'wheels', 'griptape', 'stickers'] },
+  { id: 'build-kit', name: 'Build kit', cats: ['build-kit'] },
+  { id: 'profile', name: 'Profile', cats: ['player-card', 'gestures', 'communication', 'tattoos', 'hairstyles', 'body'] },
+  { id: 'other', name: 'Other', cats: ['other'], hidden: true },
 ];
 export const groupOf = cat => GROUPS.find(g => g.cats.includes(cat))?.id ?? 'other';
+export const visibleGroups = GROUPS.filter(g => !g.hidden);
 
 // ---------- how an item is obtained ----------
 // Markers come from item.rewards when the manifest has it, e.g.

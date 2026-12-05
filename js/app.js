@@ -260,6 +260,15 @@ function renderBrowse() {
           <div class="toolbar">
             <button type="button" class="btn ghost filter-toggle" data-action="open-filters">Filters <span id="filter-badge"></span></button>
             <span class="count" id="b-count" aria-live="polite"></span>
+            <div class="view-toggle" role="group" aria-label="View">
+              <button type="button" data-view="grid" aria-pressed="true">Grid</button>
+              <button type="button" data-view="list" aria-pressed="false">List</button>
+              <button type="button" data-view="details" aria-pressed="false">Details</button>
+            </div>
+            <label class="density"><span class="muted">Per row</span>
+              <input id="f-cols" type="range" min="0" max="8" step="1" aria-label="Items per row, 0 is automatic">
+              <output id="f-cols-out" for="f-cols"></output>
+            </label>
             <label class="sort">
               <span class="muted">Sort</span>
               <select id="f-sort">${Object.entries(SORTS).map(([k, s]) => `<option value="${k}">${esc(s.label)}</option>`).join('')}</select>
@@ -267,13 +276,14 @@ function renderBrowse() {
           </div>
           <div class="chips" id="chips"></div>
           <div class="grid-box">
-            <div id="grid" class="grid"></div>
+            <div id="grid" class="grid" data-view="grid"></div>
             <div id="sentinel" class="sentinel"></div>
           </div>
         </section>
       </div>`;
     buildFilterPanels();
     buildCatTabs();
+    applyLayout();
   }
   updateBrowse();
 }
@@ -418,8 +428,36 @@ function cardHTML(it) {
       aria-label="${esc(it.name)}, ${esc(it.categoryName)}${it.rewards.length ? ', ' + esc(it.rewards.map(rewardLabel).join(', ')) : ''}${st !== 'none' ? ', ' + statusLabel(st) : ''}">
     <div class="art">${artHTML(it)}${marks ? `<span class="marks">${marks}</span>` : ''}</div>
     <div class="strip"><i class="gem" title="${esc(it.rarityName)}"></i><span class="name">${esc(it.name)}</span></div>
+    <div class="meta">${[it.categoryName, it.rarityName, it.addedIn ? `Build ${it.addedIn}` : '', ...it.rewards.map(rewardLabel)].filter(Boolean).map(m => `<span>${esc(m)}</span>`).join('')}</div>
     ${st !== 'none' ? `<span class="corner ${st}" aria-hidden="true">${st === 'owned' ? '✓' : '★'}</span>` : ''}
   </a>`;
+}
+
+// ---------- browse layout: view mode and items per row, remembered per device ----------
+const LAYOUT_KEY = 'browse-layout';
+const VIEW_MODES = ['grid', 'list', 'details'];
+const PHONE_QUERY = matchMedia('(max-width: 700px)');
+function readLayout() {
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(LAYOUT_KEY)) || {}; } catch { saved = {}; }
+  const view = VIEW_MODES.includes(saved.view) ? saved.view : 'grid';
+  // 0 means automatic (card width). Phones start at 2 per row until the user picks a value.
+  const cols = Number.isInteger(saved.cols) ? saved.cols : (PHONE_QUERY.matches ? 2 : 0);
+  return { view, cols: Math.min(8, Math.max(0, cols)) };
+}
+let browseLayout = readLayout();
+function saveLayout() { try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(browseLayout)); } catch { /* storage blocked: keep the choice for this visit only */ } }
+function applyLayout() {
+  const grid = document.getElementById('grid');
+  if (!grid) return;
+  grid.dataset.view = browseLayout.view;
+  if (browseLayout.cols) grid.style.setProperty('--cols-template', `repeat(${browseLayout.cols}, minmax(0, 1fr))`);
+  else grid.style.removeProperty('--cols-template');
+  document.querySelectorAll('.view-toggle [data-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === browseLayout.view)));
+  const range = document.getElementById('f-cols');
+  if (range) { range.value = browseLayout.cols; range.disabled = browseLayout.view !== 'grid'; }
+  const out = document.getElementById('f-cols-out');
+  if (out) out.textContent = browseLayout.cols ? `${browseLayout.cols} per row` : 'Auto';
 }
 
 // Filter changes keep the URL in sync so any filtered view can be shared or bookmarked.
@@ -634,6 +672,16 @@ const typing = el => el && /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName);
 
 function wireEvents() {
   ripBtn.addEventListener('click', e => { e.stopPropagation(); toggleRipMenu(); });
+
+  // Phones: the search field opens from a magnifier button instead of sitting on the bar.
+  const topbar = document.querySelector('.topbar');
+  const searchBtn = document.getElementById('search-toggle');
+  searchBtn.addEventListener('click', () => {
+    const open = !topbar.classList.contains('search-open');
+    topbar.classList.toggle('search-open', open);
+    searchBtn.setAttribute('aria-expanded', String(open));
+    if (open) document.getElementById('nav-search').focus();
+  });
   ripMenu.addEventListener('click', e => {
     const sw = e.target.closest('[data-switch]');
     if (sw) { store.setActive(sw.dataset.switch); toggleRipMenu(false); toast(`Switched to ${store.active.name}`); return; }
@@ -666,6 +714,12 @@ function wireEvents() {
     location.hash = browseHref(q ? { q } : {});
   });
 
+  view.addEventListener('input', e => {
+    if (e.target.id !== 'f-cols') return;
+    browseLayout.cols = Number(e.target.value);
+    saveLayout(); applyLayout();
+  });
+
   view.addEventListener('click', e => {
     const sub = e.target.closest('[data-sub]');
     if (sub) {
@@ -675,6 +729,8 @@ function wireEvents() {
       if (!on) set.add(sub.dataset.val);
       applyFilters(); return;
     }
+    const vt = e.target.closest('.view-toggle [data-view]');
+    if (vt) { browseLayout.view = vt.dataset.view; saveLayout(); applyLayout(); return; }
     const grp = e.target.closest('[data-group]');
     if (grp) { filters.group = grp.dataset.group; filters.category = 'all'; applyFilters(); return; }
     const tab = e.target.closest('[data-cat]');

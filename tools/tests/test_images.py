@@ -44,6 +44,32 @@ class ImageTools(unittest.TestCase):
         upload_images.main([str(d / 'webp'), '--bucket', 'bk', '--dry-run'], client=s3)
         self.assertEqual(s3.puts, [])
 
+    def test_optimize_options(self):
+        import json
+        from PIL import Image
+        d = Path(tempfile.mkdtemp())
+        (d / 'png/t').mkdir(parents=True)
+        im = Image.new('RGBA', (100, 100), (0, 0, 0, 0))
+        im.paste((200, 10, 10, 255), (20, 20, 80, 60))
+        im.save(d / 'png/t/x_lrg.png')
+        Image.new('RGBA', (100, 100), (5, 5, 5, 255)).save(d / 'png/t/x.png')
+        Image.new('RGBA', (10, 10), (5, 5, 5, 255)).save(d / 'png/t/unused.png')
+        (d / 'm.json').write_text(json.dumps({'items': [{'gameThumb': 't/x', 'gameThumbLarge': 't/x_lrg'}]}))
+        args = [str(d / 'png'), str(d / 'out'), '--size', '_lrg$=50', '--max-dim', '20',
+                '--names-from', str(d / 'm.json'), '--trim']
+        self.assertEqual(prepare_images.main(args), 0)
+        self.assertFalse((d / 'out/t/unused.webp').exists())
+        with Image.open(d / 'out/t/x.webp') as o:
+            self.assertEqual((o.size, o.mode), ((20, 20), 'RGB'))      # opaque -> no alpha
+        with Image.open(d / 'out/t/x_lrg.webp') as o:
+            self.assertEqual(o.size, (50, 33))                          # trimmed 60x40, then 50 wide
+            self.assertEqual(o.mode, 'RGB')                             # trimmed area is opaque
+        mtime = (d / 'out/t/x.webp').stat().st_mtime_ns
+        prepare_images.main(args)
+        self.assertEqual((d / 'out/t/x.webp').stat().st_mtime_ns, mtime)  # same settings: kept
+        prepare_images.main(args + ['--quality', '50'])
+        self.assertNotEqual((d / 'out/t/x.webp').stat().st_mtime_ns, mtime)  # new settings: redone
+
     def test_wrangler_list(self):
         d = Path(tempfile.mkdtemp())
         (d / 'thumbnail/tool').mkdir(parents=True)

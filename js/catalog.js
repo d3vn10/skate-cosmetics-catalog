@@ -20,8 +20,11 @@ function normalize(data) {
   const { imageBase, imageExt = 'webp' } = data.game || {};
   const imageFor = name => (imageBase && name ? `${imageBase.replace(/\/$/, '')}/${name}.${imageExt}` : '');
 
+  // Not cosmetics (replay-editor filters, frames, camera and locomotion options). Left in data/cosmetics.json, hidden here.
+  const HIDDEN_CATEGORIES = new Set(['other']);
+
   const ids = new Set();
-  const items = (data.items || []).map(raw => {
+  const items = (data.items || []).filter(raw => !HIDDEN_CATEGORIES.has(raw.category)).map(raw => {
     if (!raw.id) throw new Error('Every item needs an id');
     if (ids.has(raw.id)) throw new Error(`Duplicate item id: ${raw.id}`);
     ids.add(raw.id);

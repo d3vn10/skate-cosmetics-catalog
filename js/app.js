@@ -1,5 +1,5 @@
 import {
-  loadCatalog, GROUPS, groupOf, queryItems, facetCounts, facetValues, FACETS, SORTS,
+  loadCatalog, GROUPS, visibleGroups, groupOf, queryItems, facetCounts, facetValues, FACETS, SORTS,
   emptyFilters, filtersFromParams, filtersToParams, activeFilterCount, rewardLabel,
 } from './catalog.js';
 import { ProfileStore } from './store.js';
@@ -134,8 +134,13 @@ function route() {
 
 function render() {
   const { page, arg, params } = route();
+  // Top-nav highlight: Home, Collection, or the group the browse page is showing.
+  const grp = page === 'browse' ? (params.get('group') || (params.get('cat') ? groupOf(params.get('cat')) : '')) : '';
   document.querySelectorAll('[data-nav]').forEach(a => {
-    const active = a.dataset.nav === (page === 'item' ? 'browse' : page);
+    const active = page === 'home' ? a.dataset.nav === 'home'
+      : page === 'profiles' ? a.dataset.nav === 'profiles'
+      : page === 'browse' ? a.dataset.nav === grp
+      : false;
     a.classList.toggle('active', active);
     a.toggleAttribute('aria-current', active);
   });
@@ -189,7 +194,7 @@ function renderHome() {
       </div>
     </section>`;
   };
-  const left = ['apparel', 'accessories', 'board'], right = ['skater', 'profile', 'other'];
+  const left = ['apparel', 'deck'], right = ['build-kit', 'profile'];
   const g = id => GROUPS.find(x => x.id === id);
 
   const count = params => queryItems(catalog.items, filtersFromParams(new URLSearchParams(params)), ctx).length;
@@ -274,7 +279,7 @@ function renderBrowse() {
 // Two rows: group pills (Board, Apparel, ...) then icon tabs for the categories in that group.
 function buildCatTabs() {
   const g = filters.category !== 'all' ? groupOf(filters.category) : filters.group;
-  const groups = [{ id: 'all', name: 'All' }, ...GROUPS];
+  const groups = [{ id: 'all', name: 'All' }, ...visibleGroups];
   document.getElementById('group-tabs').innerHTML = groups.map(x => {
     const n = x.id === 'all' ? catalog.items.length : catalog.items.filter(i => groupOf(i.category) === x.id).length;
     return `<button type="button" role="tab" class="group-tab" data-group="${x.id}" aria-selected="${x.id === g}">${esc(x.name)} <small>${n.toLocaleString()}</small></button>`;
@@ -284,7 +289,7 @@ function buildCatTabs() {
   document.getElementById('cat-tabs').innerHTML = tabs.map(c => {
     const n = c.id === 'all' ? (g === 'all' ? catalog.items.length : catalog.items.filter(i => groupOf(i.category) === g).length) : (catalog.catCounts.get(c.id) || 0);
     return `<button type="button" role="tab" class="cat-tab" data-cat="${esc(c.id)}" title="${esc(c.short)} (${n})" aria-label="${esc(c.short)}, ${n} items">
-      ${iconSVG(c.id === 'all' ? (g === 'all' ? 'all' : cats[0].id) : c.id)}<span class="cat-label">${esc(c.short)}</span></button>`;
+      ${iconSVG(c.id)}<span class="cat-label">${esc(c.short)}</span></button>`;
   }).join('');
   document.getElementById('cat-tabs').dataset.group = g;
 }

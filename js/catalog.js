@@ -54,7 +54,7 @@ function normalize(data) {
     const rarity = rarityById.get(raw.rarity);
     const it = {
       ...raw,
-      tags: raw.tags || [],
+      tags: (raw.tags || []).filter(t => !HIDDEN_TAGS.has(t)),
       price: typeof raw.price === 'number' ? raw.price : null,
       categoryName: categoryById.get(raw.category)?.short ?? raw.category ?? 'Uncategorized',
       rarityName: rarity?.name ?? raw.rarity ?? '',
@@ -123,16 +123,21 @@ export const visibleGroups = GROUPS.filter(g => !g.hidden);
 // and are otherwise derived from the existing tags/source so current data shows something.
 const seasonOf = raw => {
   const t = (raw.tags || []).find(x => /^season-\d+$/.test(x));
-  return t ? Number(t.slice(7)) : (raw.tags || []).includes('early-access') ? 0 : null;
+  return t ? Number(t.slice(7)) : null;
 };
+
+// Tags kept in the data but never shown or searched. Early access is hidden everywhere:
+// play before public launch was under NDA, so its item history can't be verified (Devan, 2026-12-05).
+export const HIDDEN_TAGS = new Set(['early-access']);
 
 export function rewardsOf(raw) {
   if (Array.isArray(raw.rewards)) return raw.rewards;
   const tags = raw.tags || [];
   const out = [];
   const season = seasonOf(raw);
-  if (tags.includes('pass-free') || tags.includes('pass-premium')) {
-    out.push({ type: 'pass', season: season ?? 0, tier: tags.includes('pass-premium') ? 'premium' : 'free' });
+  // A pass item with no known season (e.g. tagged early-access) gets no pass label.
+  if (season != null && (tags.includes('pass-free') || tags.includes('pass-premium'))) {
+    out.push({ type: 'pass', season, tier: tags.includes('pass-premium') ? 'premium' : 'free' });
   }
   const src = (raw.source || '').replace(/\s*\(\s*\$[^)]*\)\s*$/, '').trim();
   if (/pack/i.test(src) && !out.length) {

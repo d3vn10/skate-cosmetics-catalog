@@ -2,10 +2,19 @@
 // Filters are described by FACETS: each one reads a list of values from an item,
 // so adding a facet (or a new manifest field) means adding one entry here.
 
-export async function loadCatalog(url = 'data/cosmetics.json', subtypesUrl = 'data/subtypes.json') {
+export async function loadCatalog(url = 'data/cosmetics.json', subtypesUrl = 'data/subtypes.json', brandsUrl = 'data/brands.json') {
   const res = await fetch(url, { cache: 'no-cache' });
   if (!res.ok) throw new Error(`Could not load ${url} (HTTP ${res.status})`);
   const catalog = normalize(await res.json());
+  catalog.brands = { style: 'small', list: [], byId: new Map() };
+  try {
+    const b = await fetch(brandsUrl, { cache: 'no-cache' });
+    if (b.ok) {
+      const cfg = await b.json();
+      catalog.brands = { style: cfg.style === 'medium' ? 'medium' : 'small', list: cfg.brands || [], byId: new Map((cfg.brands || []).map(x => [x.id, x])) };
+      for (const it of catalog.items) { const bid = (cfg.itemBrands || {})[it.id]; if (bid) it.brand = bid; }
+    }
+  } catch { /* no brand file: items keep no brand */ }
   try {
     const sub = await fetch(subtypesUrl, { cache: 'no-cache' });
     if (sub.ok) registerSubtypes(await sub.json());
@@ -95,11 +104,14 @@ function normalize(data) {
 export const GROUPS = [
   // Nav order. Each group shows only its own categories. "other" has no nav slot and is reached through All.
   { id: 'apparel', name: 'Apparel', cats: ['tops', 'bottoms', 'shoes', 'socks', 'outfits', 'costumes', 'hats', 'eyewear', 'accessories'] },
-  { id: 'deck', name: 'Deck', cats: ['decks', 'trucks', 'wheels', 'griptape', 'stickers'] },
+  { id: 'skateboard', name: 'Skateboard', cats: ['decks', 'trucks', 'wheels', 'griptape', 'stickers'] },
   { id: 'build-kit', name: 'Build kit', cats: ['build-kit'] },
   { id: 'profile', name: 'Profile', cats: ['player-card', 'gestures', 'communication', 'tattoos', 'hairstyles', 'body'] },
   { id: 'other', name: 'Other', cats: ['other'], hidden: true },
 ];
+// Old section ids keep working in shared links (#/browse?group=deck opens Skateboard).
+export const GROUP_ALIASES = { deck: 'skateboard' };
+export const canonicalGroup = g => GROUP_ALIASES[g] || g;
 export const groupOf = cat => GROUPS.find(g => g.cats.includes(cat))?.id ?? 'other';
 export const visibleGroups = GROUPS.filter(g => !g.hidden);
 
@@ -219,7 +231,7 @@ export function filtersFromParams(params) {
   const f = emptyFilters();
   f.search = params.get('q') || '';
   f.category = params.get('cat') || 'all';
-  f.group = params.get('group') || 'all';
+  f.group = canonicalGroup(params.get('group') || 'all');
   f.sort = SORTS[params.get('sort')] ? params.get('sort') : 'name';
   FACETS.forEach(fc => {
     const v = params.get(fc.key);

@@ -63,10 +63,13 @@ All colors, fonts, sizes and motion timing are CSS variables. `site.css` only re
 
 ## Section isolation
 
-Apparel, Deck, Build kit and Profile are separate catalogs. On a section page nothing from another section appears:
+Apparel, Skateboard, Build kit and Profile are separate catalogs. On a section page nothing from another section appears:
 
 - Grid items, filter and facet values, counts, sub-type rows and the Q/E row come only from that section.
 - The section switcher is the top nav. The group row (with per-section counts) shows only on the All page.
+- The top-right count is the section's own total on section pages. Home and the collection show the overall total. The All page shows none.
+- Brand filters sit in a row under the category row, on section pages only. Brands come from data/brands.json (exact item ids). A brand logo is optional; the name is the fallback. Hidden when no item in the section has a brand.
+- Old section links (group=deck) redirect to Skateboard.
 - Search from a section page stays in that section. Search from home or the collection is global.
 - "More from <set>" on an item page stays in the item's section. "More <category>" already does.
 

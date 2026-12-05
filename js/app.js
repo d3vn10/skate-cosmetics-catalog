@@ -1,5 +1,5 @@
 import {
-  loadCatalog, GROUPS, visibleGroups, groupOf, queryItems, facetCounts, facetValues, FACETS, SORTS,
+  loadCatalog, GROUPS, canonicalGroup, visibleGroups, groupOf, queryItems, facetCounts, facetValues, FACETS, SORTS,
   emptyFilters, filtersFromParams, filtersToParams, activeFilterCount, rewardLabel,
 } from './catalog.js';
 import { ProfileStore } from './store.js';
@@ -135,7 +135,7 @@ function route() {
 function render() {
   const { page, arg, params } = route();
   // Top-nav highlight: Home, Collection, or the group the browse page is showing.
-  const grp = page === 'browse' ? (params.get('group') || (params.get('cat') ? groupOf(params.get('cat')) : '')) : '';
+  const grp = page === 'browse' ? (canonicalGroup(params.get('group') || '') || (params.get('cat') ? groupOf(params.get('cat')) : '')) : '';
   document.querySelectorAll('[data-nav]').forEach(a => {
     const active = page === 'home' ? a.dataset.nav === 'home'
       : page === 'profiles' ? a.dataset.nav === 'profiles'
@@ -194,7 +194,7 @@ function renderHome() {
       </div>
     </section>`;
   };
-  const left = ['apparel', 'deck'], right = ['build-kit', 'profile'];
+  const left = ['apparel', 'skateboard'], right = ['build-kit', 'profile'];
   const g = id => GROUPS.find(x => x.id === id);
 
   const count = params => queryItems(catalog.items, filtersFromParams(new URLSearchParams(params)), ctx).length;
@@ -257,6 +257,7 @@ function renderBrowse() {
             <kbd class="key" title="Next category">E</kbd>
           </div>
           <div class="sub-tabs" id="sub-tabs" hidden></div>
+          <div class="brand-row" id="brand-row" hidden></div>
           <div class="toolbar">
             <button type="button" class="btn ghost filter-toggle" data-action="open-filters">Filters <span id="filter-badge"></span></button>
             <span class="count" id="b-count" aria-live="polite"></span>
@@ -295,6 +296,23 @@ function sectionOf() { return filters.category !== 'all' ? groupOf(filters.categ
 function sectionItems() {
   const g = sectionOf();
   return g === 'all' ? catalog.items : catalog.items.filter(i => groupOf(i.category) === g);
+}
+
+// Brand row under the category row. Only on section pages, and only when some item in the section has a brand.
+function buildBrandRow(counts) {
+  const host = document.getElementById('brand-row');
+  const fc = FACETS.find(f => f.key === 'brand');
+  if (!host || !fc || sectionOf() === 'all') { if (host) host.hidden = true; return; }
+  const sel = filters.sel.brand;
+  const vals = facetValues(sectionItems(), fc, ctx, catalog).filter(v => (counts.brand.get(v) || 0) > 0 || sel.has(v));
+  host.hidden = !vals.length;
+  host.dataset.style = catalog.brands.style;
+  host.innerHTML = vals.map(v => {
+    const b = catalog.brands.byId.get(v) || { id: v, name: v };
+    const n = counts.brand.get(v) || 0;
+    const logo = b.logo ? `<img src="${esc(b.logo)}" alt="" loading="lazy">` : '';
+    return `<button type="button" class="brand-chip" data-brand-pick="${esc(v)}" aria-pressed="${sel.has(v)}" title="${esc(b.name)} (${n})">${logo}<span class="brand-name">${esc(b.name)}</span><small>${n}</small></button>`;
+  }).join('');
 }
 
 // Q/E row. A section lists its categories. A section that holds only its own category (build kit)
@@ -341,6 +359,7 @@ let panelSection = null;
 function buildFilterPanels() {
   panelSection = sectionOf();
   const html = FACETS.map(fc => {
+    if (fc.key === 'brand') return '';
     const vals = facetValues(sectionItems(), fc, ctx, catalog);
     if (vals.length < 2 && !fc.perProfile) return '';
     return `<section class="panel" data-panel="${fc.key}">
@@ -370,7 +389,8 @@ function updateBrowse() {
     : catalog.categories.find(c => c.id === filters.category)?.short || 'Cosmetics';
   document.getElementById('b-title').textContent = catName;
   document.title = `${catName} · ${catalog.game.name || 'Cosmetics'}`;
-  document.getElementById('b-meta').textContent = `${base.length.toLocaleString()} items ${sectionOf() === 'all' ? 'in the catalog' : 'in this section'}`;
+  // Section pages show their own total. The All page shows none; the overall total lives on home and the collection.
+  document.getElementById('b-meta').textContent = sectionOf() === 'all' ? '' : `${base.length.toLocaleString()} ${GROUPS.find(g => g.id === sectionOf())?.name ?? ''} items`;
   document.getElementById('b-count').textContent = `${items.length.toLocaleString()} item${items.length === 1 ? '' : 's'}`;
   document.getElementById('f-sort').value = filters.sort;
   const pn = document.getElementById('f-profile-name');
@@ -380,6 +400,7 @@ function updateBrowse() {
 
   const curGroup = filters.category !== 'all' ? groupOf(filters.category) : filters.group;
   buildCatTabs(counts);
+  buildBrandRow(counts);
   document.querySelectorAll('.group-tab').forEach(b => b.setAttribute('aria-selected', String(b.dataset.group === curGroup)));
   const tabPicked = FACETS.some(f => f.tabs && filters.sel[f.key].size);
   document.querySelectorAll('.cat-tab').forEach(b => {
@@ -762,6 +783,12 @@ function wireEvents() {
   });
 
   view.addEventListener('click', e => {
+    const bp = e.target.closest('[data-brand-pick]');
+    if (bp) {
+      const set = filters.sel.brand, v = bp.dataset.brandPick;
+      if (set.has(v)) set.delete(v); else set.add(v);
+      applyFilters(); return;
+    }
     const sub = e.target.closest('[data-sub]');
     if (sub) {
       const set = filters.sel[sub.dataset.sub];

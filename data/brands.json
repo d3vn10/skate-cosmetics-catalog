@@ -1,0 +1,6 @@
+{
+  "_about": "Brands for the top filter row on each section page. itemBrands maps exact item ids to a brand id; only items listed here get a brand. A brand's logo is optional: when missing, the brand name is shown as text. Add real logo files only after confirming the trademark use. style: 'small' (logo + name) or 'medium' (logo about the height of the category buttons).",
+  "style": "small",
+  "brands": [],
+  "itemBrands": {}
+}

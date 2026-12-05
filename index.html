@@ -6,7 +6,7 @@
   <title>Cosmetics Catalog</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&family=Kaushan+Script&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&family=Montserrat:wght@600;800&family=Permanent+Marker&display=swap">
   <link rel="stylesheet" href="css/theme.css">
   <link rel="stylesheet" href="css/site.css">
   <script type="module" src="https://unpkg.com/@google/model-viewer@3.4.0/dist/model-viewer.min.js"></script>
@@ -15,7 +15,8 @@
   <header class="topbar">
     <a class="brand" href="#/" id="brand">Cosmetics</a>
     <nav class="nav" aria-label="Main">
-      <a href="#/" data-nav="browse">Browse</a>
+      <a href="#/" data-nav="home">Home</a>
+      <a href="#/browse" data-nav="browse">Browse</a>
       <a href="#/profiles" data-nav="profiles">Collection</a>
     </nav>
     <form class="nav-search" role="search" id="nav-search-form">
@@ -23,10 +24,10 @@
       <input id="nav-search" type="search" placeholder="Search 3,000+ items" autocomplete="off">
       <kbd class="key" aria-hidden="true">/</kbd>
     </form>
-    <label class="profile-switch">
-      <span>Profile</span>
-      <select id="profile-select"></select>
-    </label>
+    <div class="rip-wrap">
+      <button type="button" id="rip" class="rip" aria-haspopup="true" aria-expanded="false"></button>
+      <div id="rip-menu" class="rip-menu" hidden></div>
+    </div>
   </header>
 
   <main id="view" class="view"></main>

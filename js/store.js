@@ -8,7 +8,7 @@ const EXPORT_FORMAT = 'cosmetics-profile';
 const uid = () => Math.random().toString(36).slice(2, 10);
 
 function newProfile(name) {
-  return { id: uid(), name: (name || '').trim() || 'New profile', owned: [], wishlist: [], created: Date.now() };
+  return { id: uid(), name: (name || '').trim() || 'New profile', owned: [], wishlist: [], created: Date.now(), card: {} };
 }
 
 export class ProfileStore {
@@ -62,6 +62,14 @@ export class ProfileStore {
     this._save();
   }
 
+  /** Rip card look: { title, avatar, banner } (avatar/banner are small data URLs or preset ids). */
+  updateCard(id, patch) {
+    const p = this.state.profiles[id];
+    if (!p) return;
+    p.card = { ...(p.card || {}), ...patch };
+    this._save();
+  }
+
   deleteProfile(id) {
     if (Object.keys(this.state.profiles).length < 2) return false;
     delete this.state.profiles[id];
@@ -101,6 +109,7 @@ export class ProfileStore {
       name: p.name,
       owned: p.owned,
       wishlist: p.wishlist,
+      card: p.card || {},
     }, null, 2);
   }
 
@@ -113,6 +122,7 @@ export class ProfileStore {
     const p = this.createProfile(data.name || 'Imported profile');
     p.owned = [...new Set(data.owned.map(String))];
     p.wishlist = [...new Set(data.wishlist.map(String))].filter(id => !p.owned.includes(id));
+    if (data.card && typeof data.card === 'object') p.card = { title: String(data.card.title || ''), avatar: String(data.card.avatar || ''), banner: String(data.card.banner || '') };
     this._save();
     return p;
   }

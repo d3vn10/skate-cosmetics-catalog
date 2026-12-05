@@ -1,14 +1,16 @@
 import {
   loadCatalog, GROUPS, groupOf, queryItems, facetCounts, facetValues, FACETS, SORTS,
-  emptyFilters, filtersFromParams, filtersToParams, activeFilterCount,
+  emptyFilters, filtersFromParams, filtersToParams, activeFilterCount, rewardLabel,
 } from './catalog.js';
 import { ProfileStore } from './store.js';
-import { iconSVG } from './icons.js';
+import { iconSVG, markIcons } from './icons.js';
+import { startWobble } from './wobble.js';
 
 const store = new ProfileStore();
 const view = document.getElementById('view');
-const profileSelect = document.getElementById('profile-select');
 const navSearch = document.getElementById('nav-search');
+const ripBtn = document.getElementById('rip');
+const ripMenu = document.getElementById('rip-menu');
 const toastEl = document.getElementById('toast');
 
 let catalog = null;
@@ -18,11 +20,21 @@ let viewPage = null;       // which page's markup is in #view
 let navCount = 0;          // in-app navigations, so "Back" knows whether history.back() stays on the site
 let browseState = null;    // {items, shown, observer} for the grid currently on screen
 let savedBrowse = null;    // {hash, y, shown} to restore when coming back from an item
-let lastBrowseHash = '#/';
+let lastBrowseHash = '#/browse';
 
 const CHUNK = 60;          // cards appended per infinite-scroll step
 const ctx = { statusOf: id => store.status(id) };
 const setFacet = FACETS.find(f => f.key === 'set');
+
+// Rip card banner presets (used until someone uploads their own background).
+const BANNERS = {
+  concrete: 'linear-gradient(135deg,#4b4f57,#2a2c31)',
+  sunset: 'linear-gradient(120deg,#ff7a59,#c43ad6 60%,#5b2bd6)',
+  blueprint: 'repeating-linear-gradient(45deg,#0a6fd8 0 10px,#0b7ff0 10px 20px)',
+  grape: 'linear-gradient(180deg,#6a4bd0,#f08bd0)',
+  hazard: 'repeating-linear-gradient(-45deg,#f5c400 0 12px,#151515 12px 24px)',
+  moss: 'linear-gradient(135deg,#1f6b45,#0e2d22)',
+};
 
 // ---------- helpers ----------
 
@@ -31,10 +43,9 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({
 }[c]));
 
 const fmtPrice = it => it.price == null ? '—' : `${it.price.toLocaleString()}${it.currency ? ' ' + it.currency : ''}`;
-const safeUrl = u => { try { const x = new URL(u, location.href); return /^https?:$/.test(x.protocol) ? x.href : ''; } catch { return ''; } };
-const hostOf = u => { try { return new URL(u, location.href).hostname.replace(/^www\./, ''); } catch { return u; } };
 const statusLabel = st => ({ owned: 'Owned', wishlist: 'Wishlist', none: 'Not owned' })[st];
-const browseHref = params => '#/' + (params ? '?' + new URLSearchParams(params) : '');
+const browseHref = params => '#/browse' + (params && Object.keys(params).length ? '?' + new URLSearchParams(params) : '');
+const isImageUrl = v => /^(data:image\/|https?:|\/|\.\/|img\/)/.test(v || '');
 
 function toast(msg) {
   toastEl.textContent = msg;
@@ -47,7 +58,67 @@ function toast(msg) {
 const artHTML = it => `${iconSVG(it.category)}${it.thumbnail ? `<img src="${esc(it.thumbnail)}" alt="" loading="lazy">` : ''}`;
 document.addEventListener('error', e => {
   if (e.target.tagName === 'IMG' && e.target.closest('.art, .stage')) e.target.remove();
+  if (e.target.tagName === 'image') e.target.remove();
 }, true);
+
+// ---------- acquisition markers ----------
+
+function markHTML(r, big = false) {
+  const label = rewardLabel(r);
+  let svg;
+  if (r.type === 'pass') {
+    const season = catalog.seasons.get(String(r.season));
+    const reward = season?.finalReward && catalog.byId.get(season.finalReward);
+    const inner = reward?.thumbnail
+      ? `<image href="${esc(reward.thumbnail)}" x="6" y="7" width="20" height="20" preserveAspectRatio="xMidYMid slice"/>`
+      : `<text x="16" y="23" text-anchor="middle" font-size="14" fill="#111" font-family="Anton, sans-serif">${r.season === 0 ? 'EA' : esc(r.season)}</text>`;
+    svg = markIcons.scout(inner);
+    return `<span class="mark pass ${r.tier === 'premium' ? 'gold' : 'silver'}${big ? ' big' : ''}" title="${esc(label)}">${svg}${big ? `<span>${esc(label)}</span>` : ''}</span>`;
+  }
+  if (r.type === 'event') svg = r.how === 'sold' ? markIcons.sold : markIcons.event;
+  else svg = markIcons.exclusive;
+  const cls = r.type === 'event' ? `event ${r.how === 'sold' ? 'sold' : 'earned'}` : `exclusive ${esc(r.kind || '')}`;
+  return `<span class="mark ${cls}${big ? ' big' : ''}" title="${esc(label)}">${svg}${big ? `<span>${esc(label)}</span>` : ''}</span>`;
+}
+
+function districtHTML(it, big = false) {
+  if (!it.district) return '';
+  const d = catalog.districts.get(it.district.id) || { name: it.district.id };
+  const label = `${d.name} box · level ${it.district.level}`;
+  const icon = d.icon ? `<img src="${esc(d.icon)}" alt="">` : '';
+  return `<span class="mark district${big ? ' big' : ''}" title="${esc(label)}">${icon}${markIcons.district(esc(it.district.level))}${big ? `<span>${esc(label)}</span>` : ''}</span>`;
+}
+
+// ---------- rip card (profile) ----------
+
+function ripCardHTML(p, cls = '') {
+  const card = p.card || {};
+  const bg = isImageUrl(card.banner) ? `url("${esc(card.banner)}") center/cover` : (BANNERS[card.banner] || BANNERS.concrete);
+  const initials = p.name.split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase();
+  const avatar = isImageUrl(card.avatar) ? `<img src="${esc(card.avatar)}" alt="">` : `<span>${esc(initials)}</span>`;
+  return `<span class="rip-card ${cls}" style="--rip-bg:${esc(bg)}">
+    <span class="rip-avatar">${avatar}</span>
+    <span class="rip-text"><span class="rip-name">${esc(p.name)}</span><span class="rip-title">${esc(card.title || 'No title')}</span></span>
+  </span>`;
+}
+
+function renderRip() {
+  ripBtn.innerHTML = ripCardHTML(store.active, 'small');
+  ripBtn.setAttribute('aria-label', `Profile: ${store.active.name}. Switch or edit`);
+  ripMenu.innerHTML = `
+    <div class="rip-list" role="group" aria-label="Profiles">
+      ${store.profiles.map(p => `<button type="button" class="rip-option" data-switch="${esc(p.id)}" aria-pressed="${p.id === store.active.id}">${ripCardHTML(p, 'small')}</button>`).join('')}
+    </div>
+    <div class="rip-actions">
+      <a class="btn ghost small" href="#/profiles">Edit card</a>
+      <button type="button" class="btn ghost small" data-rip="new">New profile</button>
+    </div>`;
+}
+
+function toggleRipMenu(open = ripMenu.hidden) {
+  ripMenu.hidden = !open;
+  ripBtn.setAttribute('aria-expanded', String(open));
+}
 
 // ---------- routing ----------
 
@@ -55,27 +126,31 @@ function route() {
   const raw = location.hash.replace(/^#/, '');
   const [path, query = ''] = raw.split('?');
   const [page = '', ...rest] = path.replace(/^\//, '').split('/');
-  return { page: page || 'browse', arg: decodeURIComponent(rest.join('/')), params: new URLSearchParams(query) };
+  const params = new URLSearchParams(query);
+  // Old shared links (#/?cat=...) open the browser.
+  const p = page || (query ? 'browse' : 'home');
+  return { page: p, arg: decodeURIComponent(rest.join('/')), params };
 }
 
 function render() {
   const { page, arg, params } = route();
   document.querySelectorAll('[data-nav]').forEach(a => {
-    const active = a.dataset.nav === (page === 'profiles' ? 'profiles' : 'browse');
+    const active = a.dataset.nav === (page === 'item' ? 'browse' : page);
     a.classList.toggle('active', active);
     a.toggleAttribute('aria-current', active);
   });
   document.body.classList.remove('filters-open');
-  if (viewPage === 'browse' && (page === 'profiles' || page === 'item')) leaveBrowse();
-  if (page === 'profiles' || page === 'item') navSearch.value = '';
+  toggleRipMenu(false);
+  if (viewPage === 'browse' && page !== 'browse') leaveBrowse();
+  if (page !== 'browse') navSearch.value = '';
 
   if (page === 'profiles') renderProfiles();
   else if (page === 'item' && arg) renderItem(arg);
-  else {
+  else if (page === 'browse') {
     filters = filtersFromParams(params);
     navSearch.value = filters.search;
     renderBrowse();
-  }
+  } else renderHome();
 }
 
 function leaveBrowse() {
@@ -89,15 +164,76 @@ function leaveBrowse() {
 
 function syncUrl() {
   const p = filtersToParams(filters).toString();
-  const hash = '#/' + (p ? '?' + p : '');
+  const hash = '#/browse' + (p ? '?' + p : '');
   lastBrowseHash = hash;
   if (location.hash !== hash) history.replaceState(null, '', hash);
+}
+
+// ---------- home ----------
+
+// Laid out like the game's Skaters menu: group panels down both sides, a finder in the middle.
+function renderHome() {
+  viewPage = 'home';
+  document.title = `${catalog.game.name || 'Cosmetics'} · ${catalog.game.subtitle || 'Cosmetics Catalog'}`;
+  const groupCount = id => catalog.items.filter(i => groupOf(i.category) === id).length;
+  const panel = (g, style) => {
+    const cats = catalog.categories.filter(c => groupOf(c.id) === g.id && catalog.catCounts.get(c.id));
+    if (!cats.length) return '';
+    return `<section class="home-panel ${style}">
+      <a class="home-panel-head" href="${browseHref({ group: g.id })}">
+        <h2>${esc(g.name)}</h2><span class="n">${groupCount(g.id).toLocaleString()}</span>
+        ${style === 'big' ? iconSVG(cats[0].id, 'ico big-ico') : ''}
+      </a>
+      <div class="home-tiles">${cats.map(c => `
+        <a class="home-tile" href="${browseHref({ cat: c.id })}" title="${esc(c.short)} (${catalog.catCounts.get(c.id)})" aria-label="${esc(c.short)}, ${catalog.catCounts.get(c.id)} items">${iconSVG(c.id)}</a>`).join('')}
+      </div>
+    </section>`;
+  };
+  const left = ['apparel', 'accessories', 'board'], right = ['skater', 'profile', 'other'];
+  const g = id => GROUPS.find(x => x.id === id);
+
+  const count = params => queryItems(catalog.items, filtersFromParams(new URLSearchParams(params)), ctx).length;
+  const latest = [...new Set(catalog.items.map(i => i.addedIn).filter(Boolean))].sort().pop();
+  const finds = [
+    { label: 'Season pass rewards', params: { reward: 'pass-free~pass-premium' }, icon: markIcons.scout('') , cls: 'gold' },
+    { label: 'Packs and bundles', params: { reward: 'exclusive-pack' }, icon: markIcons.exclusive, cls: 'exclusive' },
+    latest && { label: `Added in build ${latest}`, params: { added: latest }, icon: iconSVG('all'), cls: '' },
+    { label: 'My wishlist', params: { status: 'wishlist' }, icon: '★', cls: 'wish' },
+    { label: 'Owned', params: { status: 'owned' }, icon: '✓', cls: 'own' },
+  ].filter(Boolean).map(f => ({ ...f, n: count(f.params) }));
+  const seasons = [...catalog.seasons.values()].sort((a, b) => a.id - b.id);
+
+  view.innerHTML = `
+    <div class="home">
+      <h1 class="script-title">${esc(catalog.game.subtitle?.split(' ')[0] || 'Cosmetics')}</h1>
+      <div class="home-grid">
+        <div class="home-col">${left.map(id => panel(g(id), 'tiles')).join('')}</div>
+        <div class="home-center">
+          <form class="home-search" id="home-search" role="search">
+            <label class="sr-only" for="home-q">Search cosmetics</label>
+            <input id="home-q" type="search" placeholder="Find a deck, a hoodie, a brand…" autocomplete="off">
+            <button class="btn" type="submit">Search</button>
+          </form>
+          <div class="finds">${finds.map(f => `
+            <a class="find" href="${browseHref(f.params)}"><span class="find-ico ${f.cls}">${f.icon}</span>
+              <span class="find-label">${esc(f.label)}</span><span class="n">${f.n.toLocaleString()}</span></a>`).join('')}
+          </div>
+          <a class="btn ghost all-link" href="${browseHref()}">Browse all ${catalog.items.length.toLocaleString()} items</a>
+        </div>
+        <div class="home-col">${right.map(id => panel(g(id), 'big')).join('')}</div>
+      </div>
+      ${seasons.length ? `<nav class="season-row" aria-label="Season pass rewards by season">
+        <span class="season-label">Seasons</span>
+        ${seasons.map(s => `<a class="season-num" href="${browseHref({ season: s.id })}" title="${esc(s.name)}">${s.id === '0' ? 'EA' : esc(s.id)}</a>`).join('')}
+      </nav>` : ''}
+    </div>`;
+  window.scrollTo(0, 0);
 }
 
 // ---------- browse ----------
 
 function renderBrowse() {
-  lastBrowseHash = location.hash || '#/';
+  lastBrowseHash = location.hash || '#/browse';
   if (viewPage !== 'browse') {
     viewPage = 'browse';
     view.innerHTML = `
@@ -178,7 +314,9 @@ function updateBrowse() {
   const items = queryItems(catalog.items, filters, ctx);
   const counts = facetCounts(catalog.items, filters, ctx);
 
-  const catName = filters.category === 'all' ? (filters.group === 'all' ? 'Cosmetics' : GROUPS.find(g => g.id === filters.group)?.name || 'Cosmetics') : catalog.categories.find(c => c.id === filters.category)?.short || 'Cosmetics';
+  const catName = filters.category === 'all'
+    ? (filters.group === 'all' ? 'Cosmetics' : GROUPS.find(g => g.id === filters.group)?.name || 'Cosmetics')
+    : catalog.categories.find(c => c.id === filters.category)?.short || 'Cosmetics';
   document.getElementById('b-title').textContent = catName;
   document.title = `${catName} · ${catalog.game.name || 'Cosmetics'}`;
   document.getElementById('b-meta').textContent = `${catalog.items.length.toLocaleString()} items in the catalog`;
@@ -249,10 +387,11 @@ function startGrid(items) {
 
 function cardHTML(it) {
   const st = store.status(it.id);
+  const marks = it.rewards.map(r => markHTML(r)).join('') + districtHTML(it);
   return `<a class="card" href="#/item/${encodeURIComponent(it.id)}" style="--gem:${esc(it.rarityColor)}"
-      aria-label="${esc(it.name)}, ${esc(it.categoryName)}${st !== 'none' ? ', ' + statusLabel(st) : ''}">
-    <div class="art">${artHTML(it)}</div>
-    <div class="strip"><span class="name">${esc(it.name)}</span><i class="gem" title="${esc(it.rarityName)}"></i></div>
+      aria-label="${esc(it.name)}, ${esc(it.categoryName)}${it.rewards.length ? ', ' + esc(it.rewards.map(rewardLabel).join(', ')) : ''}${st !== 'none' ? ', ' + statusLabel(st) : ''}">
+    <div class="art">${artHTML(it)}${marks ? `<span class="marks">${marks}</span>` : ''}</div>
+    <div class="strip"><i class="gem" title="${esc(it.rarityName)}"></i><span class="name">${esc(it.name)}</span></div>
     ${st !== 'none' ? `<span class="corner ${st}" aria-hidden="true">${st === 'owned' ? '✓' : '★'}</span>` : ''}
   </a>`;
 }
@@ -271,7 +410,7 @@ function cycleCategory(dir) {
 
 function renderItem(id) {
   const item = catalog.byId.get(id);
-  if (!item) { toast('That item no longer exists'); location.hash = '#/'; return; }
+  if (!item) { toast('That item no longer exists'); location.hash = '#/browse'; return; }
   viewPage = 'item';
   document.title = `${item.name} · ${catalog.game.name || 'Cosmetics'}`;
   const hasModel = !!item.model;
@@ -280,6 +419,7 @@ function renderItem(id) {
   const at = sameCat.findIndex(i => i.id === item.id);
   const nearby = sameCat.filter((_, i) => Math.abs(i - at) <= 6 && i !== at);
   const sameSet = set ? catalog.items.filter(i => i.id !== item.id && setFacet.get(i)[0] === set).slice(0, 18) : [];
+  const how = item.rewards.map(r => markHTML(r, true)).join('');
 
   view.innerHTML = `
     <div class="crumbs">
@@ -296,11 +436,15 @@ function renderItem(id) {
         </div>` : ''}
       </div>
       <div class="detail">
+        <a class="cat-badge" href="${browseHref({ cat: item.category })}" title="More ${esc(item.categoryName)}" aria-label="Category: ${esc(item.categoryName)}">${iconSVG(item.category)}</a>
         <div class="brand-line">${esc(item.brand || catalog.game.name || '')}</div>
-        <span class="rarity-badge" style="background:color-mix(in srgb, ${esc(item.rarityColor)} 55%, #fff)"><i></i>${esc(item.rarityName || 'Unconfirmed')}</span>
-        <p class="cat"><a href="${browseHref({ cat: item.category })}">${esc(item.categoryName)}</a></p>
+        <div class="rank-row">
+          <span class="rarity-badge" style="--rarity:${esc(item.rarityColor)}"><i></i>${esc(item.rarityName || 'Unconfirmed')}</span>
+          ${districtHTML(item, true)}
+        </div>
         <h1>${esc(item.name)}</h1>
         ${item.description ? `<p>${esc(item.description)}</p>` : ''}
+        ${how ? `<div class="how">${how}</div>` : ''}
         <div class="actions" role="group" aria-label="Collection status for ${esc(store.active.name)}">
           <button type="button" class="btn" data-status="owned">Owned</button>
           <button type="button" class="btn wish" data-status="wishlist">Wishlist</button>
@@ -309,13 +453,11 @@ function renderItem(id) {
           <dt>Price</dt><dd>${esc(fmtPrice(item))}</dd>
           ${set ? `<dt>Set / pack</dt><dd><a href="${browseHref({ set })}">${esc(set)}</a></dd>` : ''}
           ${item.source && !set ? `<dt>Source</dt><dd>${esc(item.source)}</dd>` : ''}
-          ${item.gameBuilds?.length ? `<dt>Game builds</dt><dd>${esc(item.gameBuilds.join(', '))}</dd>` : ''}
-          ${item.added ? `<dt>Added</dt><dd>${esc(item.added)}</dd>` : ''}
-          ${item.nameSource === 'path' ? '<dt>Name</dt><dd>Guessed from the game’s file path</dd>' : ''}
-          ${safeUrl(item.sourceUrl) ? `<dt>Reference</dt><dd><a href="${esc(safeUrl(item.sourceUrl))}" target="_blank" rel="noopener noreferrer">${esc(hostOf(item.sourceUrl))}</a></dd>` : ''}
+          ${item.addedIn ? `<dt>Added in</dt><dd><a href="${browseHref({ added: item.addedIn })}">Build ${esc(item.addedIn)}</a></dd>` : ''}
+          ${item.added ? `<dt>Release date</dt><dd>${esc(item.added)}</dd>` : ''}
           <dt>ID</dt><dd><code>${esc(item.id)}</code></dd>
         </dl>
-        ${item.tags.length ? `<div class="tags">${item.tags.map(t => `<a class="tag" href="${browseHref({ q: t })}">${esc(t)}</a>`).join('')}</div>` : ''}
+        ${item.tags.length ? `<div class="tags">${item.tags.filter(t => !/^build-|^only-in-/.test(t)).map(t => `<a class="tag" href="${browseHref({ q: t })}">${esc(t)}</a>`).join('')}</div>` : ''}
       </div>
     </div>
     <div class="related">
@@ -353,19 +495,37 @@ function updateItemStatus(id) {
 }
 
 function goBack() {
-  if (navCount > 0) history.back(); else location.hash = '#/';
+  if (navCount > 0) history.back(); else location.hash = '#/browse';
 }
 
 // ---------- profiles page ----------
+
+// Shrinks an uploaded picture so it fits comfortably in localStorage.
+function fileToDataUrl(file, maxW, maxH) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const s = Math.min(1, maxW / img.width, maxH / img.height);
+      const c = Object.assign(document.createElement('canvas'), { width: Math.round(img.width * s), height: Math.round(img.height * s) });
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(img.src);
+      resolve(c.toDataURL('image/jpeg', 0.85));
+    };
+    img.onerror = () => reject(new Error('That file is not an image.'));
+    img.src = URL.createObjectURL(file);
+  });
+}
 
 function renderProfiles() {
   viewPage = 'profiles';
   document.title = `Collection · ${catalog.game.name || 'Cosmetics'}`;
   const p = store.active;
+  const card = p.card || {};
   const profiles = store.profiles;
   const ownedItems = p.owned.map(id => catalog.byId.get(id)).filter(Boolean);
   const wishItems = p.wishlist.map(id => catalog.byId.get(id)).filter(Boolean);
   const ownedSet = new Set(p.owned);
+  const titleNames = [...new Set(catalog.items.filter(i => i.category === 'player-card' && !/^Title \(\d+\)$/.test(i.name)).map(i => i.name))];
 
   const progress = catalog.categories.map(c => {
     const total = catalog.catCounts.get(c.id) || 0;
@@ -391,19 +551,28 @@ function renderProfiles() {
 
   view.innerHTML = `
     <section class="profiles">
-      <div class="profile-head">
-        <div>
-          <h1 class="script-title">${esc(p.name)}</h1>
-          <p class="muted">${ownedItems.length} owned · ${wishItems.length} on wishlist · ${catalog.items.length.toLocaleString()} in catalog</p>
-        </div>
-        <div class="profile-actions">
-          <button type="button" class="btn ghost" data-act="rename">Rename</button>
-          <button type="button" class="btn ghost" data-act="new">New profile</button>
-          <button type="button" class="btn ghost" data-act="export">Export</button>
-          <label class="btn ghost">Import<input type="file" accept="application/json,.json" id="import-file" hidden></label>
-          <button type="button" class="btn ghost danger" data-act="delete" ${profiles.length < 2 ? 'disabled' : ''}>Delete</button>
+      <h1 class="script-title">Collection</h1>
+      <div class="card-editor">
+        <div class="card-preview">${ripCardHTML(p, 'large')}</div>
+        <div class="card-form">
+          <label class="field"><span>Name</span><input id="c-name" type="text" maxlength="24" value="${esc(p.name)}"></label>
+          <label class="field"><span>Title</span><input id="c-title" type="text" maxlength="32" list="title-list" value="${esc(card.title || '')}" placeholder="Pick or type a title"></label>
+          <datalist id="title-list">${titleNames.map(t => `<option value="${esc(t)}">`).join('')}</datalist>
+          <div class="field"><span>Avatar</span>
+            <div class="row"><label class="btn ghost small">Upload<input type="file" accept="image/*" id="c-avatar" hidden></label>
+            ${card.avatar ? '<button type="button" class="btn ghost small" data-act="clear-avatar">Remove</button>' : ''}</div></div>
+          <div class="field"><span>Background</span>
+            <div class="row swatches">${Object.entries(BANNERS).map(([k, v]) => `<button type="button" class="swatch" data-banner="${k}" style="background:${v}" aria-label="${k} background" aria-pressed="${card.banner === k}"></button>`).join('')}
+            <label class="btn ghost small">Upload<input type="file" accept="image/*" id="c-banner" hidden></label></div></div>
         </div>
       </div>
+      <div class="profile-actions">
+        <button type="button" class="btn ghost" data-act="new">New profile</button>
+        <button type="button" class="btn ghost" data-act="export">Export</button>
+        <label class="btn ghost">Import<input type="file" accept="application/json,.json" id="import-file" hidden></label>
+        <button type="button" class="btn ghost danger" data-act="delete" ${profiles.length < 2 ? 'disabled' : ''}>Delete profile</button>
+      </div>
+      <p class="muted">${ownedItems.length} owned · ${wishItems.length} on wishlist · ${catalog.items.length.toLocaleString()} in catalog</p>
       <div><h2>Collection progress</h2><div class="progress-list">${progress}</div></div>
       <div class="two-col">
         <div><h2>Owned <span class="count-pill">${ownedItems.length}</span></h2>
@@ -411,20 +580,12 @@ function renderProfiles() {
         <div><h2>Wishlist <span class="count-pill">${wishItems.length}</span></h2>
           ${wishItems.length ? `<ul class="list">${wishItems.map(it => itemRow(it, 'wishlist')).join('')}</ul>` : '<p class="muted">Your wishlist is empty. Open an item and press Wishlist.</p>'}</div>
       </div>
-      <div><h2>Profiles</h2>
-        <ul class="list">${profiles.map(pr => `
-          <li class="list-row">
-            <span class="profile-name">${esc(pr.name)}${pr.id === p.id ? ' (active)' : ''}<small>${pr.owned.length} owned · ${pr.wishlist.length} wishlist</small></span>
-            ${pr.id === p.id ? '' : `<button type="button" class="btn ghost small" data-act="switch" data-id="${esc(pr.id)}">Switch</button>`}
-          </li>`).join('')}</ul></div>
     </section>`;
-  window.scrollTo(0, 0);
 }
 
 function handleProfileAction(act, id) {
   const p = store.active;
   switch (act) {
-    case 'rename': { const name = prompt('Profile name', p.name); if (name && name.trim()) store.renameProfile(p.id, name); break; }
     case 'new': { const name = prompt('Name for the new profile', ''); if (name !== null) { store.createProfile(name); toast('Profile created'); } break; }
     case 'delete':
       if (confirm(`Delete the profile "${p.name}"? This cannot be undone.`)) { store.deleteProfile(p.id); toast('Profile deleted'); }
@@ -435,7 +596,7 @@ function handleProfileAction(act, id) {
       a.click(); URL.revokeObjectURL(a.href);
       break;
     }
-    case 'switch': store.setActive(id); toast(`Switched to ${store.active.name}`); break;
+    case 'clear-avatar': store.updateCard(p.id, { avatar: '' }); break;
     case 'remove': store.setStatus(id, 'none'); toast('Removed'); break;
     case 'mark-owned': store.setStatus(id, 'owned'); toast('Marked as owned'); break;
   }
@@ -443,15 +604,19 @@ function handleProfileAction(act, id) {
 
 // ---------- wiring ----------
 
-function renderProfileSelect() {
-  profileSelect.innerHTML = store.profiles
-    .map(p => `<option value="${esc(p.id)}" ${p.id === store.active.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
-}
-
 const typing = el => el && /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName);
 
 function wireEvents() {
-  profileSelect.addEventListener('change', () => store.setActive(profileSelect.value));
+  ripBtn.addEventListener('click', e => { e.stopPropagation(); toggleRipMenu(); });
+  ripMenu.addEventListener('click', e => {
+    const sw = e.target.closest('[data-switch]');
+    if (sw) { store.setActive(sw.dataset.switch); toggleRipMenu(false); toast(`Switched to ${store.active.name}`); return; }
+    if (e.target.closest('[data-rip="new"]')) {
+      const name = prompt('Name for the new profile', '');
+      if (name !== null) { store.createProfile(name); location.hash = '#/profiles'; }
+    }
+  });
+  document.addEventListener('click', e => { if (!ripMenu.hidden && !e.target.closest('#rip-menu, #rip')) toggleRipMenu(false); });
 
   // The top-bar search box drives the same filter state (and URL) as everything else.
   let timer;
@@ -466,6 +631,13 @@ function wireEvents() {
   document.getElementById('nav-search-form').addEventListener('submit', e => {
     e.preventDefault();
     if (route().page !== 'browse') location.hash = browseHref({ q: navSearch.value });
+  });
+
+  view.addEventListener('submit', e => {
+    if (e.target.id !== 'home-search') return;
+    e.preventDefault();
+    const q = document.getElementById('home-q').value.trim();
+    location.hash = browseHref(q ? { q } : {});
   });
 
   view.addEventListener('click', e => {
@@ -486,6 +658,9 @@ function wireEvents() {
     if (action === 'open-filters') { document.body.classList.add('filters-open'); return; }
     if (action === 'close-filters') { document.body.classList.remove('filters-open'); return; }
     if (action === 'back') { goBack(); return; }
+
+    const bn = e.target.closest('[data-banner]');
+    if (bn) { store.updateCard(store.active.id, { banner: bn.dataset.banner }); return; }
 
     const st = e.target.closest('[data-status]');
     if (st) {
@@ -516,6 +691,17 @@ function wireEvents() {
       if (t.checked) set.add(t.value); else set.delete(t.value);
       applyFilters(); return;
     }
+    if (t.id === 'c-name') { if (t.value.trim()) store.renameProfile(store.active.id, t.value); return; }
+    if (t.id === 'c-title') { store.updateCard(store.active.id, { title: t.value.trim() }); return; }
+    if (t.id === 'c-avatar' || t.id === 'c-banner') {
+      const file = t.files[0];
+      if (!file) return;
+      try {
+        const url = t.id === 'c-avatar' ? await fileToDataUrl(file, 160, 160) : await fileToDataUrl(file, 720, 180);
+        store.updateCard(store.active.id, t.id === 'c-avatar' ? { avatar: url } : { banner: url });
+      } catch (err) { toast(err.message); }
+      return;
+    }
     if (t.id === 'import-file') {
       const file = t.files[0];
       if (!file) return;
@@ -529,6 +715,7 @@ function wireEvents() {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.key === '/' && !typing(e.target)) { e.preventDefault(); navSearch.focus(); navSearch.select(); return; }
     if (e.key === 'Escape') {
+      if (!ripMenu.hidden) { toggleRipMenu(false); ripBtn.focus(); return; }
       if (document.body.classList.contains('filters-open')) { document.body.classList.remove('filters-open'); return; }
       if (typing(e.target)) { e.target.blur(); return; }
       if (route().page === 'item') goBack();
@@ -541,11 +728,12 @@ function wireEvents() {
 
   window.addEventListener('hashchange', () => { navCount++; render(); });
   store.subscribe(() => {
-    renderProfileSelect();
+    renderRip();
     const { page, arg } = route();
     if (page === 'item') updateItemStatus(arg);
     else if (page === 'profiles') renderProfiles();
-    else updateBrowse();
+    else if (page === 'browse') updateBrowse();
+    else renderHome();
   });
 }
 
@@ -559,12 +747,12 @@ async function init() {
   }
   const name = catalog.game.name || 'Cosmetics';
   document.getElementById('brand').textContent = name;
-  document.title = `${name} · ${catalog.game.subtitle || 'Cosmetics Catalog'}`;
   navSearch.placeholder = `Search ${catalog.items.length.toLocaleString()} items`;
 
   wireEvents();
-  renderProfileSelect();
+  renderRip();
   render();
+  startWobble();
 }
 
 init();

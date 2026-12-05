@@ -30,3 +30,13 @@ const FALLBACK = '<path d="M12 3l9 5v8l-9 5-9-5V8z"/>';
 export function iconSVG(category, cls = 'ico') {
   return `<svg class="${cls}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">${G[category] || FALLBACK}</svg>`;
 }
+
+// Acquisition markers. Each returns a small SVG; colors come from CSS (currentColor + classes).
+export const markIcons = {
+  // scout badge: a stitched patch shape; `inner` is the season's final reward glyph or number
+  scout: (inner = '') => `<svg class="mk" viewBox="0 0 32 36" aria-hidden="true"><path class="mk-fill" d="M16 1l13 5v12c0 8-6 14-13 17C9 32 3 26 3 18V6z"/><path d="M16 4l10 4v10c0 6.300-4.600 11-10 13.600C10.600 29 6 24.300 6 18V8z" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="1.200" stroke-dasharray="2 1.600"/>${inner}</svg>`,
+  event: '<svg class="mk" viewBox="0 0 24 24" aria-hidden="true"><path class="mk-fill" d="M3 7a2 2 0 002-2h14a2 2 0 002 2v3a2 2 0 000 4v3a2 2 0 00-2 2H5a2 2 0 00-2-2v-3a2 2 0 000-4z"/><path d="M12 7.500l1.300 2.700 3 .4-2.200 2.100.5 3-2.600-1.400-2.600 1.400.5-3L7.700 10.600l3-.4z" fill="rgba(0,0,0,.55)"/></svg>',
+  sold: '<svg class="mk" viewBox="0 0 24 24" aria-hidden="true"><path class="mk-fill" d="M3 3h9l9 9-9 9-9-9z"/><circle cx="7.500" cy="7.500" r="1.800" fill="rgba(0,0,0,.55)"/></svg>',
+  exclusive: '<svg class="mk" viewBox="0 0 24 24" aria-hidden="true"><path class="mk-fill" d="M12 2l2.500 6.500L21 9l-5 4.500L17.500 21 12 17.500 6.500 21 8 13.500 3 9l6.500-.5z"/></svg>',
+  district: (level = '') => `<svg class="mk" viewBox="0 0 32 32" aria-hidden="true"><path class="mk-fill" d="M16 1l13.500 7.800v14.400L16 31 2.500 23.200V8.800z"/><text x="16" y="21" text-anchor="middle" font-size="13" font-weight="700" fill="#111" font-family="Anton, sans-serif">${level}</text></svg>`,
+};

@@ -149,6 +149,10 @@
         {
           "label": "Banks",
           "match": "bkbanks"
+        },
+        {
+          "label": "Stairs",
+          "match": "bkstairs"
         }
       ]
     }

@@ -74,3 +74,60 @@ Apparel, Skateboard, Build kit and Profile are separate catalogs. On a section p
 - "More from <set>" on an item page stays in the item's section. "More <category>" already does.
 
 Cross-section views are allowed only where they belong: home (quick finds, section tiles), the collection and rewards overviews, and bundle or pack pages whose items span sections. Any new view must state which kind it is.
+
+## Locked baseline (as of PR #16, 2026-12-05)
+
+This is the approved look. Any UI change must match it and the screenshots in `docs/design-baseline/` unless Devan asks otherwise. Values below are read from `css/theme.css` and `css/site.css`; if you change one on purpose, update this section and the screenshots in the same PR.
+
+Screenshots (1440x900 desktop, 390x844 mobile): `home-desktop`, `apparel-desktop`, `skateboard-desktop`, `build-kit-desktop`, `profile-section-desktop`, `item-desktop`, `collection-desktop`, `home-mobile`, `browse-mobile`, `item-mobile`. Retake with Playwright against `python3 -m http.server 8080`.
+
+### Exact tokens
+| Token | Value |
+|---|---|
+| `--bg` / `--bg-glow` | #1b1d22 / #3a3d46 (radial glow at 72% 18%, 1200x700, fixed) |
+| `--panel` / `--panel-2` | #131417 / #1d1f24 |
+| `--tile` / `--tile-hover` / `--border` | #2a2c31 / #3a3d44 / #2c2e35 |
+| `--text` / `--muted` | #f1f1f1 / #9a9ca5 |
+| `--accent` / `--accent-ink` | #0a8bff / #050505 |
+| `--card-top/mid/bottom` | #6a4bd0 / #a77bef / #f08bd0 (180deg, mid stop at 70%) |
+| `--owned` / `--wish` / `--danger` | #2ec55f / #ffb02e / #ff5a5a |
+| `--pass-free` / `--pass-premium` | #c9ced6 / #f2c230 |
+| `--event` / `--exclusive` / `--district` | #49d0ff / #ff6bb5 / #9cff57 |
+| `--radius` / `--gap` | 2px / 14px |
+| `--card-min` / `--card-min-mobile` | 112px / 78px |
+| `--tilt-a/b/c` | -1.2deg / .8deg / -.5deg |
+| `--wobble-min/max` | 2500 / 6000 ms |
+| Grain | `--noise` fractal noise, body overlay at opacity .06; panels use it with `soft-light` blend |
+
+### Type scale
+- Body: Montserrat 600, 14px / 1.4. Headings: Montserrat 800, uppercase, line-height 1.05.
+- Page title (`.script-title`): Permanent Marker, `clamp(34px, 5vw, 58px)`, uppercase, tilt `--tilt-a`, shadow `3px 3px 0 rgba(0,0,0,.45)`.
+- Brand 24px marker (18px on phone). Nav: Bebas Neue 21px (17px phone), letter-spacing .03em. Group tabs: Bebas 20px.
+- Counts (`.n`): Anton 13px. Toolbar count: Anton 20px. Season numbers: Anton 18px. Home panel heading 26px, filter panel heading 17px.
+- Card name 11.5px (9.5px phone), two-line clamp.
+
+### Layout and spacing
+- Top bar: sticky, 8px 24px padding, gap 18px, 3px `--accent` bottom border, dark gradient (#0c0c0e). Active nav item is a blue block with black text.
+- Home: 3 columns `minmax(250px,330px) 1fr minmax(250px,330px)`, gap 22px, margin-top 18px. Home tiles 44px, gap 7px. One panel per side column is tilted (`--tilt-c`, `--tilt-b`). Panels turn blue on hover/focus.
+- Browse: `250px` filters + grid, gap 20px; filters sticky at top 66px. Grid gap 8px (6px phone), grid box padding 12px (8px phone).
+- Footer: `.view` grows (`flex: 1 0 auto`, full width) so the footer always sits at the bottom of the viewport; footer has 40px top margin and a 1px top border; the unofficial-fan-site disclaimer stays.
+
+### Category tabs
+- Tabs are 46px squares, gap 26px between wrapped rows and 6px between tabs, so the selected tab's label (shown under it) never touches the next row. Selected tab: #f2f2f2 with accent glyph, scale 1.1, shadow. Q and E key caps sit at the row ends.
+- Group tabs (All page only): the selected one is blue and tilted `--tilt-c`.
+
+### Hover and motion
+- Card hover/focus: rotate returns to 0deg, lifts 3px, 3px accent outline; transition 120ms on transform and rotate.
+- Card tilts: every 11th (+4) at -.8deg, every 17th (+9) at .6deg. List and details views have no tilt.
+- Wobble: `js/wobble.js`, one random element every 2.5-6 s, .7s ease-out. `prefers-reduced-motion` disables all transitions and animation.
+- Focus ring: 3px white, 2px offset.
+
+### Season panel (home)
+- A dark panel (`--panel` with grain) centered under the grid: width fit-content, padding 12px 18px, margin-top 34px, gap 8px. Season tiles are 36px Anton numbers on #f2f2f2. The last (current) season is blue with black text and tilted `--tilt-b`.
+
+### Breakpoints
+| Max width | Change |
+|---|---|
+| 1100px | Home grid becomes 2 columns; the finder spans the top row |
+| 960px | Browse is one column; filters become a full-screen drawer (Filters button); item page, two-col and card editor stack |
+| 700px | Top bar wraps; search collapses to an icon toggle; rip card full width; group tabs fill the row; category tabs become a grid (min 52px, 50px tall); cards use `--card-min-mobile`; home is one column; `.view` padding 14px 12px 48px |

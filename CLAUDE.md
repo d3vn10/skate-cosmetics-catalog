@@ -22,6 +22,7 @@ Image pipeline (export, convert, upload to R2, turn on): see README "Game images
 - UI rules: read [DESIGN.md](DESIGN.md) before UI work. Field reference and data tools: [README.md](README.md).
 
 ## Rules
+- Any UI change must match DESIGN.md ("Locked baseline") and the screenshots in `docs/design-baseline/`, unless Devan asks otherwise. If a change is intended, update both in the same PR.
 - Keep all paths relative (site may be served under a subpath).
 - Section isolation: Apparel, Skateboard, Build kit and Profile are separate catalogs. A section page never shows another section's items, filters or counts. Cross-section only on bundle/pack pages and pass/event reward overviews.
 - Item `id` is stable; profiles store ids. Never rename.

@@ -1,6 +1,193 @@
 {
-  "_about": "Brands for the top filter row on each section page. itemBrands maps exact item ids to a brand id; only items listed here get a brand. A brand's logo is optional: when missing, the brand name is shown as text. Add real logo files only after confirming the trademark use. style: 'small' (logo + name) or 'medium' (logo about the height of the category buttons).",
+  "_about": "Brands for the top filter row on each section page. An item gets a brand when one of the brand's tokens is a whole word of its game file name (own_<type>_<brand>_..., exact token, no substring), or when itemBrands names the item id (wins). Unmatched items keep no brand. 'logo' is a texture name from the 60929 brand textures, served at <logoBase>/<logo>.<logoExt> from the private R2 bucket; a missing logo or image shows the brand name as text. 'tile': 'light' puts a dark logo on a light tile. style: 'small' (logo + name) or 'medium' (logo about the height of the category buttons). Left out on purpose: brand textures that are not skate brands (EA, Mass Effect N7, Dead Space, ZEK, graphic themes) and NHS sub-brands. tools/stage_assets.py reads this file to copy the PNGs for upload.",
   "style": "medium",
-  "brands": [],
+  "logoBase": "img/brands",
+  "logoExt": "webp",
+  "brands": [
+    {
+      "id": "adidas",
+      "name": "Adidas",
+      "tokens": [
+        "adidas"
+      ],
+      "logo": "logo_adidas_2x1_001_co"
+    },
+    {
+      "id": "baker",
+      "name": "Baker",
+      "tokens": [
+        "baker"
+      ],
+      "logo": "logo_baker_2x1_001_co"
+    },
+    {
+      "id": "carpetco",
+      "name": "Carpet Company",
+      "tokens": [
+        "carpetco"
+      ],
+      "logo": "logo_carpetco_2x1_002_co"
+    },
+    {
+      "id": "chocolate",
+      "name": "Chocolate",
+      "tokens": [
+        "chocolate"
+      ],
+      "logo": "logo_chocolate_2x1_002_co"
+    },
+    {
+      "id": "converse",
+      "name": "Converse",
+      "tokens": [
+        "converse"
+      ],
+      "logo": "logo_converse_cons_2x1_003_co"
+    },
+    {
+      "id": "deathwish",
+      "name": "Deathwish",
+      "tokens": [
+        "deathwish"
+      ],
+      "logo": "logo_deathwish_2x1_002_co"
+    },
+    {
+      "id": "dickies",
+      "name": "Dickies",
+      "tokens": [
+        "dickies"
+      ],
+      "logo": "logo_dickies_2x2_002_co"
+    },
+    {
+      "id": "dime",
+      "name": "Dime",
+      "tokens": [
+        "dime"
+      ],
+      "logo": "logo_dime_2x1_001_co"
+    },
+    {
+      "id": "extravert",
+      "name": "Extravert",
+      "tokens": [
+        "extravert"
+      ],
+      "logo": "logo_extravert_2x1_001_co"
+    },
+    {
+      "id": "girl",
+      "name": "Girl",
+      "tokens": [
+        "girl"
+      ],
+      "logo": "logo_girl_2x1_001_co"
+    },
+    {
+      "id": "huf",
+      "name": "HUF",
+      "tokens": [
+        "huf"
+      ],
+      "logo": "logo_huf_2x1_002_co"
+    },
+    {
+      "id": "jenkem",
+      "name": "Jenkem",
+      "tokens": [
+        "jenkem"
+      ],
+      "logo": "logo_jenkem_4x1_001_co"
+    },
+    {
+      "id": "nhs",
+      "name": "NHS",
+      "tokens": [
+        "nhs"
+      ]
+    },
+    {
+      "id": "nike",
+      "name": "Nike SB",
+      "tokens": [
+        "nike"
+      ],
+      "logo": "logo_nike_sb_2x1_001_co"
+    },
+    {
+      "id": "primitive",
+      "name": "Primitive",
+      "tokens": [
+        "primitive"
+      ],
+      "logo": "logo_primitive_4x1_001_co"
+    },
+    {
+      "id": "quasi",
+      "name": "Quasi",
+      "tokens": [
+        "quasi"
+      ],
+      "logo": "logo_quasi_4x1_001_co"
+    },
+    {
+      "id": "real",
+      "name": "Real",
+      "tokens": [
+        "real"
+      ],
+      "logo": "logo_real_2x1_001_co"
+    },
+    {
+      "id": "skegss",
+      "name": "Skegss",
+      "tokens": [
+        "skegss"
+      ],
+      "logo": "logo_skegss_2x1_001_co"
+    },
+    {
+      "id": "spitfire",
+      "name": "Spitfire",
+      "tokens": [
+        "spitfire"
+      ],
+      "logo": "logo_spitfire_2x2_001_co",
+      "tile": "light"
+    },
+    {
+      "id": "thrasher",
+      "name": "Thrasher",
+      "tokens": [
+        "thrasher"
+      ],
+      "logo": "logo_thrasher_2x1_002_co"
+    },
+    {
+      "id": "vans",
+      "name": "Vans",
+      "tokens": [
+        "vans"
+      ],
+      "logo": "logo_vans_2x1_002_co"
+    },
+    {
+      "id": "vinyl",
+      "name": "Vinyl",
+      "tokens": [
+        "vinyl"
+      ],
+      "logo": "logo_vinyl_2x1_001_co"
+    },
+    {
+      "id": "xgames",
+      "name": "X Games",
+      "tokens": [
+        "xgames"
+      ],
+      "logo": "logo_xgames_2x2_005_co"
+    }
+  ],
   "itemBrands": {}
 }

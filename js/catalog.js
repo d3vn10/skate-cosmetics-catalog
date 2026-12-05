@@ -2,19 +2,20 @@
 // Filters are described by FACETS: each one reads a list of values from an item,
 // so adding a facet (or a new manifest field) means adding one entry here.
 
-export async function loadCatalog(url = 'data/cosmetics.json', subtypesUrl = 'data/subtypes.json', brandsUrl = 'data/brands.json') {
+export async function loadCatalog(url = 'data/cosmetics.json', subtypesUrl = 'data/subtypes.json', brandsUrl = 'data/brands.json', iconsUrl = 'data/ui-icons.json') {
   const res = await fetch(url, { cache: 'no-cache' });
   if (!res.ok) throw new Error(`Could not load ${url} (HTTP ${res.status})`);
   const catalog = normalize(await res.json());
   catalog.brands = { style: 'small', list: [], byId: new Map() };
+  catalog.iconUrl = () => '';
   try {
     const b = await fetch(brandsUrl, { cache: 'no-cache' });
-    if (b.ok) {
-      const cfg = await b.json();
-      catalog.brands = { style: cfg.style === 'medium' ? 'medium' : 'small', list: cfg.brands || [], byId: new Map((cfg.brands || []).map(x => [x.id, x])) };
-      for (const it of catalog.items) { const bid = (cfg.itemBrands || {})[it.id]; if (bid) it.brand = bid; }
-    }
+    if (b.ok) applyBrands(catalog, await b.json());
   } catch { /* no brand file: items keep no brand */ }
+  try {
+    const i = await fetch(iconsUrl, { cache: 'no-cache' });
+    if (i.ok) catalog.iconUrl = iconResolver(await i.json());
+  } catch { /* no icon file: badges show without icons */ }
   try {
     const sub = await fetch(subtypesUrl, { cache: 'no-cache' });
     if (sub.ok) registerSubtypes(await sub.json());
@@ -22,6 +23,38 @@ export async function loadCatalog(url = 'data/cosmetics.json', subtypesUrl = 'da
     console.warn('Sub-types not loaded', err);
   }
   return catalog;
+}
+
+// <base>/<name>.<ext>, or the name itself when it already is a path or URL. Paths stay relative.
+const imageUrl = (base, name, ext = 'webp') =>
+  !name ? '' : /[/:]/.test(name) ? name : `${(base || '').replace(/\/$/, '')}${base ? '/' : ''}${name}.${ext}`;
+
+/** Returns key -> image URL ('' when the key is unknown). Keys look like "rarity.epic"; see data/ui-icons.json. */
+export function iconResolver(cfg) {
+  const map = cfg.icons || {};
+  return key => (key && map[key] ? imageUrl(cfg.base, map[key], cfg.ext) : '');
+}
+
+/**
+ * Brands from data/brands.json. An item gets the first brand whose token is a whole word of its game file name
+ * (exact token, never a substring); itemBrands (exact item id) wins. Unmatched items keep no brand.
+ */
+export function applyBrands(catalog, cfg) {
+  const list = (cfg.brands || []).map(x => ({
+    ...x,
+    tokens: (x.tokens?.length ? x.tokens : [x.id]).map(t => String(t).toLowerCase()),
+    logoUrl: imageUrl(cfg.logoBase, x.logo, cfg.logoExt),
+  }));
+  const byId = new Map(list.map(x => [x.id, x]));
+  catalog.brands = { style: cfg.style === 'medium' ? 'medium' : 'small', list, byId };
+  const byToken = new Map();
+  for (const br of list) for (const t of br.tokens) if (!byToken.has(t)) byToken.set(t, br.id);
+  for (const it of catalog.items) {
+    const bid = (cfg.itemBrands || {})[it.id] || it._tokens.map(t => byToken.get(t)).find(Boolean);
+    if (!bid) continue;
+    it.brand = bid;
+    it._search += ' ' + (byId.get(bid)?.name ?? bid).toLowerCase();
+  }
 }
 
 // Game file name tokens ("own_bottompants_adidas_trackloose_00001" -> bottompants, adidas, trackloose), used by sub-type rules.
@@ -170,7 +203,7 @@ export const FACETS = [
   { key: 'rarity', label: 'Rarity',
     get: i => (i.rarity ? [i.rarity] : []),
     name: (v, c) => c.rarities.find(r => r.id === v)?.name ?? v },
-  { key: 'brand', label: 'Brand', get: i => (i.brand ? [i.brand] : []), name: v => v },
+  { key: 'brand', label: 'Brand', get: i => (i.brand ? [i.brand] : []), name: (v, c) => c.brands?.byId.get(v)?.name ?? v },
   { key: 'added', label: 'Added in build', get: i => (i.addedIn ? [i.addedIn] : []), name: v => `Build ${v}`, sort: (a, b) => b.localeCompare(a) },
   { key: 'reward', label: 'How to get',
     get: i => i.rewards.map(r => r.type === 'pass' ? `pass-${r.tier}` : r.type === 'event' ? `event-${r.how || 'earned'}` : `exclusive-${r.kind || 'other'}`)

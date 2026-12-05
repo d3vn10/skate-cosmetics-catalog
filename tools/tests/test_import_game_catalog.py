@@ -73,6 +73,13 @@ class ImportTest(unittest.TestCase):
         self.assertEqual(len(final['items']), 2)
         self.assertNotIn('gamePath', final['items'][0])
 
+    def test_image_base_option(self):
+        a = [game_item('items/cust_tops/own_gen_shirt_a_00001')]
+        out, d, args = self.run_tool([('61013', a)])
+        self.assertNotIn('imageBase', out['game'])
+        subprocess.run(args + ['--image-base', 'img'], check=True, capture_output=True)
+        self.assertEqual(json.loads((d / 'out.json').read_text())['game']['imageBase'], 'img')
+
     def test_override_sets_fields(self):
         p = 'items/cust_hats/own_headwearcostume_gen_hatdemon_00001'
         out, *_ = self.run_tool([('61013', [game_item(p)])], overrides={p: {'name': 'Demon Hat', 'rarity': 'epic', 'price': 900}})

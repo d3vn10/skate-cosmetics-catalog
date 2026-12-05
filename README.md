@@ -112,3 +112,14 @@ python3 -I tools/import_game_catalog.py --manifest data/cosmetics.json --out dat
 ## Theme
 
 All colors, fonts and card gradients live in `css/theme.css` as CSS variables. Filters are declared in `FACETS` (`js/catalog.js`) and category groups in `GROUPS`; adding a manifest field only needs a new facet entry. Browse state is in the URL (`#/?cat=tops&rarity=epic&sort=newest`).
+
+## Game images (private R2 bucket)
+
+Game thumbnails are not stored in this repo. They live in a private Cloudflare R2 bucket (`skate-cosmetics-images`) and the site Worker (`worker/index.js`) serves them at `/img/<texture name>.webp`.
+
+1. Export: `texture-export` in reskate-backporter writes PNGs by exact texture name (`--names data/cosmetics.json --prefix thumbnail/ --max-dim 768`).
+2. Convert: `python3 -I tools/prepare_images.py PNGS WEBPS --max-dim 768` (Pillow). Use `--max-dim 256` into a second folder for grid-size copies only if you want smaller files; the page uses the 256 px asset for cards and the `_lrg` one for the item page as the game names them.
+3. Upload: `python3 -I tools/upload_images.py WEBPS --bucket skate-cosmetics-images` with `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` in the environment (boto3).
+4. Turn images on: `--image-base img` on the importer, or set `game.imageBase` to `"img"` in `data/cosmetics.json`. Items then use `<imageBase>/<gameThumb>.webp`; a missing image falls back to the category glyph.
+
+The Worker binds the bucket, so the bucket must exist before this config is deployed.

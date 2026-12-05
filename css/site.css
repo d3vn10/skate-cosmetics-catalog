@@ -315,3 +315,5 @@ a.tag:hover { background: rgba(255,255,255,.2); }
   .card .strip { min-height: 30px; }
 }
 @media (prefers-reduced-motion: reduce) { *, .wobble { transition: none !important; animation: none !important; } }
+
+.sub-label { white-space: nowrap; flex: none; }

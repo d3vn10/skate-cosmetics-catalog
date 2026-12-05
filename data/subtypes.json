@@ -1,0 +1,267 @@
+{
+  "_about": "Sub-type rules, applied generically to every item. source 'tokens' matches each underscore-separated token of the game file name (after own_, gen_ and the number are removed); 'folder' matches the game folder under items/ (for example bkrails). Each token or folder is matched as a whole string against each rule's regex, in order; the first rule that matches wins. Items that match no rule are left unclassified. Add a rule here instead of changing code.",
+  "facets": [
+    {
+      "key": "type",
+      "label": "Type",
+      "categories": [
+        "tops",
+        "bottoms",
+        "outfits",
+        "shoes",
+        "hats",
+        "eyewear"
+      ],
+      "source": "tokens",
+      "rules": [
+        {
+          "label": "Costume bottoms",
+          "match": "bottomcostume"
+        },
+        {
+          "label": "Costume shoes",
+          "match": "shoecostume|slipperanimal|slipperhotdog|workbootdemon"
+        },
+        {
+          "label": "Costume heads",
+          "match": "headwearcostume|maskcostume"
+        },
+        {
+          "label": "Underwear",
+          "match": "bottomunderwear|undershort"
+        },
+        {
+          "label": "Overalls",
+          "match": "outfitoveralls|overalls.*"
+        },
+        {
+          "label": "Dresses",
+          "match": "outfitdress|dress.*"
+        },
+        {
+          "label": "Onesies",
+          "match": "outfitonesie|onesie.*"
+        },
+        {
+          "label": "Swimsuits",
+          "match": "outfitswimsuit"
+        },
+        {
+          "label": "Robes",
+          "match": "outfitrobe|robe.*"
+        },
+        {
+          "label": "Shorts",
+          "match": "bottomshorts|shorts|shorttight|bikemidthigh|jeancutoffs"
+        },
+        {
+          "label": "Skirts",
+          "match": "bottomskirt|skirt.*"
+        },
+        {
+          "label": "Jackets & coats",
+          "match": "topjacket|.*jacket.*|topcoat|puffer.*|coachnylon|motorcycle"
+        },
+        {
+          "label": "Pants",
+          "match": "bottompants|.*pants|jeans.*|cargo.*|chino.*|track.*|baggydenim|legging.*|joggertech.*|xplcargo"
+        },
+        {
+          "label": "Tanks",
+          "match": "tank.*|.*sleeveless"
+        },
+        {
+          "label": "Vests",
+          "match": "topvest|vest.*"
+        },
+        {
+          "label": "Hoodies & sweatshirts",
+          "match": "hoodie.*|sweatshirt.*|topsweater"
+        },
+        {
+          "label": "Bras",
+          "match": "topbra|sportsbanded"
+        },
+        {
+          "label": "Polos",
+          "match": "polo.*"
+        },
+        {
+          "label": "Button-ups",
+          "match": "buttonup.*|single3btnclosed"
+        },
+        {
+          "label": "Long sleeves",
+          "match": "longsleeve.*|raglan.*|tshirtoverlongsleeve"
+        },
+        {
+          "label": "T-shirts",
+          "match": "topshirt|shirt|tshirt.*"
+        },
+        {
+          "label": "Sneakers",
+          "match": "shoesneaker"
+        },
+        {
+          "label": "Flats & slip-ons",
+          "match": "shoeflat|clogkitchen|slipon.*|flatslipper|derby"
+        },
+        {
+          "label": "Bucket hats",
+          "match": "hatbucket"
+        },
+        {
+          "label": "Beanies",
+          "match": "beanie.*"
+        },
+        {
+          "label": "Ball caps",
+          "match": "ballcap.*|newsboycap|capdocker|cowboyhat|crownnewyears"
+        },
+        {
+          "label": "Masks",
+          "match": "headwearmask|mask.*|balaclava.*"
+        },
+        {
+          "label": "Helmets",
+          "match": "headwearhelmet|helmet.*|hardhat.*"
+        },
+        {
+          "label": "Other hats",
+          "match": "headwearhat|hat.*"
+        },
+        {
+          "label": "Sunglasses",
+          "match": "sunglasses.*|.*shades|wraparound|shieldaviator"
+        },
+        {
+          "label": "Glasses",
+          "match": "eyeglasses.*|eyewearglasses|.*halfrim|doublebridge.*"
+        }
+      ]
+    },
+    {
+      "key": "fit",
+      "label": "Fit",
+      "categories": [
+        "tops",
+        "bottoms"
+      ],
+      "source": "tokens",
+      "rules": [
+        {
+          "label": "Loose",
+          "match": ".*loose.*"
+        },
+        {
+          "label": "Relaxed",
+          "match": ".*relaxed.*"
+        },
+        {
+          "label": "Baggy & oversize",
+          "match": ".*baggy.*|.*oversize.*"
+        },
+        {
+          "label": "Tight",
+          "match": ".*tight.*"
+        },
+        {
+          "label": "Regular",
+          "match": ".*regular.*"
+        },
+        {
+          "label": "Slim",
+          "match": ".*skinny.*|.*slim.*"
+        },
+        {
+          "label": "Straight",
+          "match": ".*straight.*"
+        },
+        {
+          "label": "Cropped",
+          "match": "crop.*"
+        }
+      ]
+    },
+    {
+      "key": "height",
+      "label": "Height",
+      "categories": [
+        "socks"
+      ],
+      "source": "tokens",
+      "rules": [
+        {
+          "label": "Ankle & quarter",
+          "match": "anklelow|quarter"
+        },
+        {
+          "label": "Mid-calf",
+          "match": "midcalf.*"
+        },
+        {
+          "label": "Knee & thigh high",
+          "match": "kneehigh.*|thighhigh.*"
+        }
+      ]
+    },
+    {
+      "key": "kit",
+      "label": "Kit type",
+      "categories": [
+        "build-kit"
+      ],
+      "source": "folder",
+      "rules": [
+        {
+          "label": "Rails",
+          "match": "bkrails"
+        },
+        {
+          "label": "Ramps",
+          "match": "bkramps"
+        },
+        {
+          "label": "Props",
+          "match": "bkprops"
+        },
+        {
+          "label": "Urban props",
+          "match": "bkpropsurban"
+        },
+        {
+          "label": "Vert",
+          "match": "bkvert"
+        },
+        {
+          "label": "Bowls",
+          "match": "bkbowl"
+        },
+        {
+          "label": "Blocks",
+          "match": "bkblocks"
+        },
+        {
+          "label": "Furniture props",
+          "match": "bkpropsfurniture"
+        },
+        {
+          "label": "Industrial props",
+          "match": "bkpropsindustrial"
+        },
+        {
+          "label": "Pads",
+          "match": "bkpads"
+        },
+        {
+          "label": "Home props",
+          "match": "bkpropshome"
+        },
+        {
+          "label": "Banks",
+          "match": "bkbanks"
+        }
+      ]
+    }
+  ]
+}

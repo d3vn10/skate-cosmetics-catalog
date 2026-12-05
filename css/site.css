@@ -46,7 +46,7 @@ small, .muted { color: var(--muted); }
 .nav a { padding: 5px 11px 3px; text-decoration: none; color: var(--muted); font: 400 21px/1 var(--font-label); letter-spacing: .03em; }
 .nav a:hover { color: var(--text); }
 .nav a.active { color: var(--accent-ink); background: var(--accent); }
-.nav a.active:nth-child(2) { rotate: var(--tilt-b); }
+.nav-gap { flex: none; width: 16px; }
 .nav-search { position: relative; flex: 1 1 240px; max-width: 420px; margin-left: auto; }
 .nav-search input, .home-search input, .field input[type="text"] {
   width: 100%; padding: 8px 38px 8px 12px; background: var(--panel-2); color: var(--text);

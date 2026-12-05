@@ -599,6 +599,7 @@ function renderItem(id) {
           ${item.source && !set ? `<dt>Source</dt><dd>${esc(item.source)}</dd>` : ''}
           ${item.addedIn ? `<dt>Added in</dt><dd><a href="${browseHref({ added: item.addedIn })}">Build ${esc(item.addedIn)}</a></dd>` : ''}
           ${item.added ? `<dt>Release date</dt><dd>${esc(item.added)}</dd>` : ''}
+          ${(item.flags || []).filter(f => f.status !== 'none').map(f => `<dt>${esc(f.label)}</dt><dd>${esc(f.note || 'Yes')}${f.status === 'suspected' ? ' <small class="unverified">(unverified)</small>' : ''}</dd>`).join('')}
           <dt>ID</dt><dd><code>${esc(item.id)}</code></dd>
         </dl>
         ${item.tags.length ? `<div class="tags">${item.tags.filter(t => !/^build-|^only-in-/.test(t)).map(t => `<a class="tag" href="${browseHref({ q: t })}">${esc(t)}</a>`).join('')}</div>` : ''}

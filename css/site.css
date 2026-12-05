@@ -251,6 +251,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .facts { display: grid; grid-template-columns: max-content 1fr; gap: 5px 16px; margin: 2px 0; }
 .facts dt { color: var(--muted); }
 .facts dd { margin: 0; overflow-wrap: anywhere; }
+.facts .unverified { color: var(--muted); font-size: 12px; }
 .tags { display: flex; gap: 6px; flex-wrap: wrap; }
 .tag { padding: 2px 8px; background: rgba(255,255,255,.09); font-size: 12px; text-decoration: none; }
 a.tag:hover { background: rgba(255,255,255,.2); }

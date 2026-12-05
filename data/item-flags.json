@@ -1,0 +1,11 @@
+{
+  "_about": "Notes attached to items by exact item id or exact game path (items/...). Each flag type in 'types' becomes a fact row on the item page and a yes/no filter. status: confirmed (checked in game), suspected (found in game data, not yet checked; shown as unverified), none (checked, does not apply; hidden). 'note' is the text shown, e.g. 'TV glitch effect'. Special effects are not shown in the 3D viewer.",
+  "types": {
+    "specialEffects": { "label": "Special effects" }
+  },
+  "items": {
+    "items/cust_fullbodycostume/own_costume_gen_ghostskater_00001": {
+      "specialEffects": { "status": "confirmed", "note": "TV glitch effect (not shown in the 3D viewer)" }
+    }
+  }
+}

@@ -9,11 +9,11 @@ python3 -I -m unittest discover -s tools/tests # tests (Python 3, stdlib; Pillow
 python3 -I tools/import_game_catalog.py --help # merge reskate-backporter catalog-export JSON into data/cosmetics.json
 python3 -I tools/apply_boxes.py                # re-run after every import (import rebuilds game items)
 ```
-Image pipeline (export, convert, upload to R2, turn on): see README "Game images".
+Image pipeline (export, convert, upload to R2, turn on): see README "Game images". 3D models: README "3D models" (`tools/prepare_models.py`, `tools/apply_models.py`, Worker `/3d/`).
 
 ## Deploy
 - Cloudflare Workers from `main` (`wrangler.jsonc`); GitHub Actions/Pages is not used.
-- `worker/index.js` serves `/img/*` from the private R2 bucket, everything else from static assets.
+- `worker/index.js` serves `/img/*` (images) and `/3d/*` (models, bucket prefix `models/`) from the private R2 bucket, everything else from static assets.
 - Images are not stored in the repo.
 
 ## Layout

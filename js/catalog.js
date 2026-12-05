@@ -41,6 +41,10 @@ function normalize(data) {
   // game.imageBase (a path or URL) the images are looked up as <imageBase>/<texture name>.<imageExt>.
   const { imageBase, imageExt = 'webp' } = data.game || {};
   const imageFor = name => (imageBase && name ? `${imageBase.replace(/\/$/, '')}/${name}.${imageExt}` : '');
+  // Same for 3D models: items with gameModel (set by tools/apply_models.py) load <modelBase>/<gameModel>.<modelExt>.
+  // An explicit item.model (a path or URL) wins. Items without either show their image.
+  const { modelBase, modelExt = 'glb' } = data.game || {};
+  const modelFor = name => (modelBase && name ? `${modelBase.replace(/\/$/, '')}/${name}.${modelExt}` : '');
 
   // Not cosmetics (replay-editor filters, frames, camera and locomotion options). Left in data/cosmetics.json, hidden here.
   const HIDDEN_CATEGORIES = new Set(['other']);
@@ -63,6 +67,7 @@ function normalize(data) {
     };
     it.thumbnail = raw.thumbnail || imageFor(raw.gameThumb) || undefined;
     it.thumbnailLarge = raw.thumbnailLarge || imageFor(raw.gameThumbLarge) || undefined;
+    it.model = raw.model || modelFor(raw.gameModel) || undefined;
     it._tokens = tokensOf(raw);
     it._folder = folderOf(raw);
     it.addedIn = raw.addedIn || (raw.gameBuilds?.length ? [...raw.gameBuilds].sort()[0] : '');
@@ -177,6 +182,7 @@ export const FACETS = [
     name: v => (v === '0' ? 'Early access' : `Season ${v}`), sort: (a, b) => a - b },
   { key: 'set', label: 'Set / pack', get: i => (cleanSet(i.source) ? [cleanSet(i.source)] : []), name: v => v },
   { key: 'art', label: 'Artwork', get: i => [i.thumbnail ? 'yes' : 'no'], name: v => (v === 'yes' ? 'Has artwork' : 'No artwork yet') },
+  { key: 'model', label: '3D model', get: i => [i.model ? 'yes' : 'no'], name: v => (v === 'yes' ? 'Has 3D model' : 'No 3D model yet') },
   { key: 'status', label: 'My collection', perProfile: true,
     get: (i, ctx) => [ctx.statusOf(i.id)],
     name: v => ({ owned: 'Owned', wishlist: 'Wishlist', none: 'Not owned' })[v],

@@ -16,5 +16,13 @@
       "binding": "IMAGES",
       "bucket_name": "skate-cosmetics-images"
     }
-  ]
+  ],
+  "previews": {
+    "r2_buckets": [
+      {
+        "binding": "IMAGES",
+        "bucket_name": "skate-cosmetics-images-preview"
+      }
+    ]
+  }
 }

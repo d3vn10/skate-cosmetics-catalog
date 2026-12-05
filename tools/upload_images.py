@@ -16,7 +16,8 @@ so a rerun only sends new or changed files:
 import argparse, json, mimetypes, os, subprocess, sys, tempfile
 from pathlib import Path
 
-TYPES = {'.webp': 'image/webp', '.avif': 'image/avif', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg'}
+TYPES = {'.webp': 'image/webp', '.avif': 'image/avif', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
+         '.glb': 'model/gltf-binary', '.gltf': 'model/gltf+json'}
 
 
 def image_files(root):

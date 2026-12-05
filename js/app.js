@@ -201,7 +201,8 @@ function renderHome() {
     { label: 'My wishlist', params: { status: 'wishlist' }, icon: '★', cls: 'wish' },
     { label: 'Owned', params: { status: 'owned' }, icon: '✓', cls: 'own' },
   ].filter(Boolean).map(f => ({ ...f, n: count(f.params) }));
-  const seasons = [...catalog.seasons.values()].sort((a, b) => a.id - b.id);
+  // Early access (id '0') is left out: it was under NDA before the public launch, so its history can't be verified.
+  const seasons = [...catalog.seasons.values()].filter(s => s.id !== '0').sort((a, b) => a.id - b.id);
 
   view.innerHTML = `
     <div class="home">
@@ -224,7 +225,7 @@ function renderHome() {
       </div>
       ${seasons.length ? `<nav class="season-row" aria-label="Season pass rewards by season">
         <span class="season-label">Seasons</span>
-        ${seasons.map(s => `<a class="season-num" href="${browseHref({ season: s.id })}" title="${esc(s.name)}">${s.id === '0' ? 'EA' : esc(s.id)}</a>`).join('')}
+        ${seasons.map(s => `<a class="season-num" href="${browseHref({ season: s.id })}" title="${esc(s.name)}">${esc(s.id)}</a>`).join('')}
       </nav>` : ''}
     </div>`;
   window.scrollTo(0, 0);

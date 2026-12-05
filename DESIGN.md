@@ -58,6 +58,7 @@ All colors, fonts, sizes and motion timing are CSS variables. `site.css` only re
 - `items[].rewards`: `[{type:"pass",season,tier}, {type:"event",name,how:"earned"|"sold"}, {type:"exclusive",name,kind:"platform"|"fundraiser"|"pack"}]`. Without it, markers come from tags (`pass-free`, `pass-premium`, `season-N`) and pack sources.
 - `items[].district`: `{id, level}`; `districts[]`: `{id, name, icon}`.
 - `seasons[]`: `{id, name, finalReward}`. `finalReward` is an item id whose art fills the scout badge.
+- `data/item-flags.json`: per-item notes (e.g. special effects). Each flag shows as a fact row on the item page (suspected ones with a muted "(unverified)") and as a yes/no filter panel.
 - `items[].model` / `items[].gameModel` + `game.modelBase`: the item's 3D model (see README "3D models").
 - `items[].addedIn`: the patch or build the item was added in. Defaults to the earliest of `gameBuilds`. Items are never removed, so this is the only build shown.
 - Filters are `FACETS` in `js/catalog.js`; groups are `GROUPS`.

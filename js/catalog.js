@@ -2,7 +2,7 @@
 // Filters are described by FACETS: each one reads a list of values from an item,
 // so adding a facet (or a new manifest field) means adding one entry here.
 
-export async function loadCatalog(url = 'data/cosmetics.json', subtypesUrl = 'data/subtypes.json', brandsUrl = 'data/brands.json', iconsUrl = 'data/ui-icons.json') {
+export async function loadCatalog(url = 'data/cosmetics.json', subtypesUrl = 'data/subtypes.json', brandsUrl = 'data/brands.json', iconsUrl = 'data/ui-icons.json', flagsUrl = 'data/item-flags.json') {
   const res = await fetch(url, { cache: 'no-cache' });
   if (!res.ok) throw new Error(`Could not load ${url} (HTTP ${res.status})`);
   const catalog = normalize(await res.json());
@@ -16,6 +16,11 @@ export async function loadCatalog(url = 'data/cosmetics.json', subtypesUrl = 'da
     const i = await fetch(iconsUrl, { cache: 'no-cache' });
     if (i.ok) catalog.iconUrl = iconResolver(await i.json());
   } catch { /* no icon file: badges show without icons */ }
+  catalog.items.forEach(it => { it.flags = []; });
+  try {
+    const f = await fetch(flagsUrl, { cache: 'no-cache' });
+    if (f.ok) applyFlags(catalog, await f.json());
+  } catch { /* no flag file: items carry no flags */ }
   try {
     const sub = await fetch(subtypesUrl, { cache: 'no-cache' });
     if (sub.ok) registerSubtypes(await sub.json());
@@ -221,6 +226,35 @@ export const FACETS = [
     name: v => ({ owned: 'Owned', wishlist: 'Wishlist', none: 'Not owned' })[v],
     order: ['owned', 'wishlist', 'none'] },
 ];
+
+// ---------- item flags (data/item-flags.json) ----------
+// Notes attached to items by exact item id or exact game path, e.g. special effects the 3D viewer cannot show.
+// Each flag type gets a fact row on the item page and a yes/no filter. status: confirmed | suspected | none
+// ("none" = checked, does not apply: hidden). Suspected flags show as unverified.
+export const FLAG_STATUSES = ['confirmed', 'suspected', 'none'];
+export function applyFlags(catalog, cfg) {
+  for (let i = FACETS.length - 1; i >= 0; i--) if (FACETS[i].flag) FACETS.splice(i, 1);
+  const types = cfg.types || {};
+  const byKey = new Map();
+  catalog.items.forEach(it => { byKey.set(it.id, it); if (it.gamePath) byKey.set(it.gamePath.toLowerCase(), it); });
+  for (const [key, flags] of Object.entries(cfg.items || {})) {
+    const it = byKey.get(key) || byKey.get(key.toLowerCase());
+    if (!it) { console.warn(`item-flags: no item ${key}`); continue; }
+    for (const [type, f] of Object.entries(flags)) {
+      if (!types[type]) { console.warn(`item-flags: unknown flag type ${type}`); continue; }
+      const status = FLAG_STATUSES.includes(f.status) ? f.status : 'suspected';
+      it.flags.push({ type, label: types[type].label || type, status, note: f.note || '' });
+    }
+  }
+  for (const [type, t] of Object.entries(types)) {
+    const label = t.label || type;
+    FACETS.push({
+      key: `flag-${type}`, label, flag: true,
+      get: i => [i.flags.some(f => f.type === type && f.status !== 'none') ? 'yes' : 'no'],
+      name: v => (v === 'yes' ? `Has ${label.toLowerCase()}` : `No ${label.toLowerCase()}`),
+    });
+  }
+}
 
 // ---------- sub-types (data/subtypes.json) ----------
 // Each facet in the config becomes a filter: values come from the rule table, first matching rule wins.

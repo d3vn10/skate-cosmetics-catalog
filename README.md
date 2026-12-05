@@ -82,6 +82,18 @@ Game models are not stored in the repo. Pipeline (like the images):
 
 Keep scale and orientation consistent across exports (Y up, metres) so the viewer needs no per-item tuning.
 
+## Item flags (special effects and other notes)
+
+`data/item-flags.json` attaches notes to items by exact item id or exact game path. Each flag type under `types` becomes a fact row on the item page and a yes/no filter. `status`: `confirmed` (checked in game), `suspected` (found in game data, shown as "(unverified)"), `none` (checked, does not apply; hidden). `note` is the text shown.
+
+Special effects (fire, glitch, glowing eyes) are not rendered by the 3D viewer, so they are listed here instead. Merge what the exporter detects with:
+
+```bash
+python3 -I tools/apply_flags.py special-effects.json --manifest data/cosmetics.json
+```
+
+New finds come in as `suspected`; anything already set to `confirmed` or `none` is left alone, so verify an item by changing its status by hand.
+
 ## Profiles
 
 - Each profile keeps its own owned and wishlist lists. Switch profiles from the top bar.

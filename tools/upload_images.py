@@ -15,15 +15,20 @@ and overwrites existing objects:
 import argparse, json, mimetypes, os, subprocess, sys, tempfile
 from pathlib import Path
 
-TYPES = {'.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg'}
+TYPES = {'.webp': 'image/webp', '.avif': 'image/avif', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg'}
+
+
+def image_files(root):
+    """Files under root, skipping hidden ones (e.g. prepare_images' settings stamp)."""
+    root = Path(root)
+    return [p for p in sorted(root.rglob('*'))
+            if p.is_file() and not any(part.startswith('.') for part in p.relative_to(root).parts)]
 
 
 def plan(root, existing, prefix=''):
     """[(path, key, size, action)] where action is 'upload' or 'skip' (same size already in the bucket)."""
     out = []
-    for p in sorted(Path(root).rglob('*')):
-        if not p.is_file():
-            continue
+    for p in image_files(root):
         key = prefix + p.relative_to(root).as_posix()
         size = p.stat().st_size
         out.append((p, key, size, 'skip' if existing.get(key) == size else 'upload'))
@@ -47,7 +52,7 @@ def list_existing(client, bucket, prefix):
 def wrangler_list(root, prefix=''):
     """The [{key, file}] list that `wrangler r2 bulk put --filename` reads."""
     root = Path(root)
-    return [{'key': prefix + p.relative_to(root).as_posix(), 'file': str(p)} for p in sorted(root.rglob('*')) if p.is_file()]
+    return [{'key': prefix + p.relative_to(root).as_posix(), 'file': str(p)} for p in image_files(root)]
 
 
 def run_wrangler(folder, bucket, prefix, dry_run):

@@ -113,6 +113,8 @@ def main(argv=None):
     ap.add_argument('--links')
     ap.add_argument('--overrides')
     ap.add_argument('--report')
+    ap.add_argument('--image-base', help="set game.imageBase (e.g. 'img' for the R2 route); images are then <base>/<gameThumb>.<ext>")
+    ap.add_argument('--image-ext', default=None, help='set game.imageExt (default webp)')
     ap.add_argument('--skip-folder', action='append', default=[], help='skip items whose path starts with this (repeatable)')
     a = ap.parse_args(argv)
     if not a.catalog:
@@ -218,6 +220,10 @@ def main(argv=None):
     if 'Game-data items' not in notes:
         manifest['game']['notes'] = (notes + ' ' + note).strip()
 
+    if a.image_base is not None:
+        manifest['game']['imageBase'] = a.image_base
+    if a.image_ext:
+        manifest['game']['imageExt'] = a.image_ext
     head = {k: v for k, v in manifest.items() if k != 'items'}
     lines = json.dumps(head, indent=2, ensure_ascii=False)[:-2].rstrip()
     body = ',\n'.join('    ' + json.dumps(i, ensure_ascii=False) for i in manifest['items'])

@@ -15,6 +15,11 @@ function normalize(data) {
   const rarities = (data.rarities || []).map((r, order) => ({ ...r, order }));
   const rarityById = new Map(rarities.map(r => [r.id, r]));
 
+  // Game-data items name their thumbnail textures (gameThumb / gameThumbLarge). When the manifest sets
+  // game.imageBase (a path or URL) the images are looked up as <imageBase>/<texture name>.<imageExt>.
+  const { imageBase, imageExt = 'webp' } = data.game || {};
+  const imageFor = name => (imageBase && name ? `${imageBase.replace(/\/$/, '')}/${name}.${imageExt}` : '');
+
   const ids = new Set();
   const items = (data.items || []).map(raw => {
     if (!raw.id) throw new Error('Every item needs an id');
@@ -31,6 +36,8 @@ function normalize(data) {
       rarityColor: rarity?.color ?? '#9aa4b2',
       rarityOrder: rarity?.order ?? -1,
     };
+    it.thumbnail = raw.thumbnail || imageFor(raw.gameThumb) || undefined;
+    it.thumbnailLarge = raw.thumbnailLarge || imageFor(raw.gameThumbLarge) || undefined;
     it._search = [it.name, it.id, it.brand, it.source, ...it.tags].filter(Boolean).join(' ').toLowerCase();
     return it;
   });

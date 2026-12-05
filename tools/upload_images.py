@@ -6,8 +6,13 @@
 
 Credentials come only from the environment (an R2 API token limited to Object Read & Write on this bucket).
 Objects that already exist with the same size are skipped, so reruns only send what changed. Needs boto3.
+
+Without an API token, use wrangler (after `npx wrangler login`): it uploads everything in one call, 20 at a time,
+and overwrites existing objects:
+
+  python3 -I tools/upload_images.py WEBP_DIR --bucket skate-cosmetics-images --wrangler [--dry-run]
 """
-import argparse, mimetypes, os, sys
+import argparse, json, mimetypes, os, subprocess, sys, tempfile
 from pathlib import Path
 
 TYPES = {'.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg'}
@@ -39,6 +44,28 @@ def list_existing(client, bucket, prefix):
         token = r['NextContinuationToken']
 
 
+def wrangler_list(root, prefix=''):
+    """The [{key, file}] list that `wrangler r2 bulk put --filename` reads."""
+    root = Path(root)
+    return [{'key': prefix + p.relative_to(root).as_posix(), 'file': str(p)} for p in sorted(root.rglob('*')) if p.is_file()]
+
+
+def run_wrangler(folder, bucket, prefix, dry_run):
+    entries = wrangler_list(folder, prefix)
+    print(f'{len(entries)} files to upload with wrangler')
+    if dry_run or not entries:
+        return 0
+    types = {TYPES.get(Path(e['file']).suffix.lower()) for e in entries}
+    if len(types) != 1 or None in types:
+        sys.exit('wrangler mode needs one image type in the folder (all .webp or all .png)')
+    with tempfile.TemporaryDirectory() as d:
+        lst = Path(d) / 'list.json'
+        lst.write_text(json.dumps(entries))
+        cmd = ['npx', '--yes', 'wrangler@4', 'r2', 'bulk', 'put', bucket, '--filename', str(lst), '--remote',
+               '--content-type', types.pop(), '--cache-control', 'public, max-age=86400']
+        return subprocess.call(cmd, shell=(os.name == 'nt'))
+
+
 def make_client():
     import boto3
     try:
@@ -55,7 +82,10 @@ def main(argv=None, client=None):
     ap.add_argument('--bucket', required=True)
     ap.add_argument('--prefix', default='')
     ap.add_argument('--dry-run', action='store_true')
+    ap.add_argument('--wrangler', action='store_true', help='upload with `wrangler r2 bulk put` (needs `wrangler login`, no API token)')
     a = ap.parse_args(argv)
+    if a.wrangler:
+        return run_wrangler(a.folder, a.bucket, a.prefix, a.dry_run)
     client = client or make_client()
     items = plan(a.folder, list_existing(client, a.bucket, a.prefix), a.prefix)
     todo = [i for i in items if i[3] == 'upload']

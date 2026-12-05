@@ -109,6 +109,17 @@ python3 -I tools/import_game_catalog.py --manifest data/cosmetics.json --out dat
 - The browse grid shows 120 items at a time with a "Show more" button.
 - Tests: `python3 -I -m unittest discover -s tools/tests`.
 
+### District boxes
+
+`data/district_boxes.json` lists each district's boxes (name, price, pool size, pool items). One box unlocks per district level: a box's level is its `level`, or the district's `firstLevel` plus its place in the list. `tools/apply_boxes.py` writes `districts[]` and `boxes[]` into the manifest and tags every pool item with `district: {id, level, box}`, which the site shows as the district icon with the level on it.
+
+```bash
+python3 -I tools/apply_boxes.py                                   # after every import
+python3 -I tools/apply_boxes.py --pools found.json --write-boxes  # merge pools found in game data
+```
+
+Pool entries can be game paths, site ids or game file names. Run it again after `import_game_catalog.py`, because the import rebuilds game items.
+
 ## Theme
 
 See [DESIGN.md](DESIGN.md) for the UI rules (fonts, components, the imperfection rules, data hooks).
@@ -121,7 +132,7 @@ Game thumbnails are not stored in this repo. They live in a private Cloudflare R
 
 1. Export: `texture-export` in reskate-backporter writes PNGs by exact texture name (`--names data/cosmetics.json --prefix thumbnail/ --max-dim 768`).
 2. Convert: `python3 -I tools/prepare_images.py PNGS WEBPS --max-dim 768` (Pillow). Use `--max-dim 256` into a second folder for grid-size copies only if you want smaller files; the page uses the 256 px asset for cards and the `_lrg` one for the item page as the game names them.
-3. Upload: `python3 -I tools/upload_images.py WEBPS --bucket skate-cosmetics-images` with `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` in the environment (boto3).
+3. Upload: after `npx wrangler login`, `python3 -I tools/upload_images.py WEBPS --bucket skate-cosmetics-images --wrangler` (no API token needed). Alternatively use an R2 API token with `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` in the environment and omit `--wrangler` (boto3; skips objects already there).
 4. Turn images on: `--image-base img` on the importer, or set `game.imageBase` to `"img"` in `data/cosmetics.json`. Items then use `<imageBase>/<gameThumb>.webp`; a missing image falls back to the category glyph.
 
 The Worker binds the bucket, so the bucket must exist before this config is deployed.

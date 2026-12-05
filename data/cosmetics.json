@@ -135,6 +135,315 @@
       "color": "#f59e0b"
     }
   ],
+  "districts": [
+    {
+      "id": "market-mile",
+      "name": "Market Mile",
+      "icon": ""
+    },
+    {
+      "id": "gullcrest-village",
+      "name": "Gullcrest Village",
+      "icon": ""
+    },
+    {
+      "id": "hedgemont",
+      "name": "Hedgemont",
+      "icon": ""
+    }
+  ],
+  "boxes": [
+    {
+      "id": "market-mile-down-low",
+      "name": "Down Low Box",
+      "district": "market-mile",
+      "level": 1,
+      "price": 250,
+      "currency": "rip-chips",
+      "poolSize": 10,
+      "poolFound": 0
+    },
+    {
+      "id": "market-mile-deck-wreck",
+      "name": "Deck Wreck Box",
+      "district": "market-mile",
+      "level": 2,
+      "price": 325,
+      "currency": "rip-chips",
+      "poolSize": 12,
+      "poolFound": 0
+    },
+    {
+      "id": "market-mile-no-beanies",
+      "name": "No Beanies Box",
+      "district": "market-mile",
+      "level": 3,
+      "price": 375,
+      "currency": "rip-chips",
+      "poolSize": 11,
+      "poolFound": 0
+    },
+    {
+      "id": "market-mile-stomp",
+      "name": "Stomp Box",
+      "district": "market-mile",
+      "level": 4,
+      "price": 300,
+      "currency": "rip-chips",
+      "poolSize": 11,
+      "poolFound": 0
+    },
+    {
+      "id": "market-mile-worker",
+      "name": "Worker Box",
+      "district": "market-mile",
+      "level": 5,
+      "price": 325,
+      "currency": "rip-chips",
+      "poolSize": 11,
+      "poolFound": 0
+    },
+    {
+      "id": "market-mile-cultured",
+      "name": "Cultured Box",
+      "district": "market-mile",
+      "level": 6,
+      "price": 375,
+      "currency": "rip-chips",
+      "poolSize": 12,
+      "poolFound": 0
+    },
+    {
+      "id": "market-mile-clean",
+      "name": "Clean Box",
+      "district": "market-mile",
+      "level": 7,
+      "price": 300,
+      "currency": "rip-chips",
+      "poolSize": 10,
+      "poolFound": 0
+    },
+    {
+      "id": "market-mile-toe",
+      "name": "Toe Box",
+      "district": "market-mile",
+      "level": 8,
+      "price": 425,
+      "currency": "rip-chips",
+      "poolSize": 10,
+      "poolFound": 0
+    },
+    {
+      "id": "market-mile-stacked",
+      "name": "Stacked Box",
+      "district": "market-mile",
+      "level": 9,
+      "price": 500,
+      "currency": "rip-chips",
+      "poolSize": 11,
+      "poolFound": 0
+    },
+    {
+      "id": "market-mile-builder",
+      "name": "Builder Box",
+      "district": "market-mile",
+      "level": 10,
+      "price": 350,
+      "currency": "rip-chips",
+      "poolSize": 57,
+      "poolFound": 0
+    },
+    {
+      "id": "gullcrest-village-colorburst",
+      "name": "Colorburst Box",
+      "district": "gullcrest-village",
+      "level": 1,
+      "price": 200,
+      "currency": "rip-chips",
+      "poolSize": 12,
+      "poolFound": 0
+    },
+    {
+      "id": "gullcrest-village-northern",
+      "name": "Northern Box",
+      "district": "gullcrest-village",
+      "level": 2,
+      "price": 250,
+      "currency": "rip-chips",
+      "poolSize": 11,
+      "poolFound": 0
+    },
+    {
+      "id": "gullcrest-village-arcane",
+      "name": "Arcane Box",
+      "district": "gullcrest-village",
+      "level": 3,
+      "price": 300,
+      "currency": "rip-chips",
+      "poolSize": 11,
+      "poolFound": 0
+    },
+    {
+      "id": "gullcrest-village-leggy",
+      "name": "Leggy Box",
+      "district": "gullcrest-village",
+      "level": 4,
+      "price": 275,
+      "currency": "rip-chips",
+      "poolSize": 11,
+      "poolFound": 0
+    },
+    {
+      "id": "gullcrest-village-cap-lock",
+      "name": "Cap Lock Box",
+      "district": "gullcrest-village",
+      "level": 5,
+      "price": 325,
+      "currency": "rip-chips",
+      "poolSize": 11,
+      "poolFound": 0
+    },
+    {
+      "id": "gullcrest-village-glam-top",
+      "name": "Glam Top Box",
+      "district": "gullcrest-village",
+      "level": 6,
+      "price": 300,
+      "currency": "rip-chips",
+      "poolSize": 11,
+      "poolFound": 0
+    },
+    {
+      "id": "gullcrest-village-decked-out",
+      "name": "Decked Out Box",
+      "district": "gullcrest-village",
+      "level": 7,
+      "price": 300,
+      "currency": "rip-chips",
+      "poolSize": 10,
+      "poolFound": 0
+    },
+    {
+      "id": "gullcrest-village-rugged",
+      "name": "Rugged Box",
+      "district": "gullcrest-village",
+      "level": 8,
+      "price": 425,
+      "currency": "rip-chips",
+      "poolSize": 10,
+      "poolFound": 0
+    },
+    {
+      "id": "gullcrest-village-assorted",
+      "name": "Assorted Box",
+      "district": "gullcrest-village",
+      "level": 9,
+      "price": 350,
+      "currency": "rip-chips",
+      "poolSize": 11,
+      "poolFound": 0
+    },
+    {
+      "id": "gullcrest-village-builder",
+      "name": "Builder Box",
+      "district": "gullcrest-village",
+      "level": 10,
+      "price": 300,
+      "currency": "rip-chips",
+      "poolSize": 44,
+      "poolFound": 0
+    },
+    {
+      "id": "hedgemont-staples",
+      "name": "Staples Box",
+      "district": "hedgemont",
+      "level": 2,
+      "price": 150,
+      "currency": "rip-chips",
+      "poolSize": 10,
+      "poolFound": 0
+    },
+    {
+      "id": "hedgemont-coolest",
+      "name": "Coolest Box",
+      "district": "hedgemont",
+      "level": 3,
+      "price": 200,
+      "currency": "rip-chips",
+      "poolSize": 11,
+      "poolFound": 0
+    },
+    {
+      "id": "hedgemont-bucket",
+      "name": "Bucket Box",
+      "district": "hedgemont",
+      "level": 4,
+      "price": 175,
+      "currency": "rip-chips",
+      "poolSize": 11,
+      "poolFound": 0
+    },
+    {
+      "id": "hedgemont-gumshoe",
+      "name": "Gumshoe Box",
+      "district": "hedgemont",
+      "level": 5,
+      "price": 150,
+      "currency": "rip-chips",
+      "poolSize": 10,
+      "poolFound": 0
+    },
+    {
+      "id": "hedgemont-nice-deck",
+      "name": "Nice Deck Box",
+      "district": "hedgemont",
+      "level": 6,
+      "price": 250,
+      "currency": "rip-chips",
+      "poolSize": 12,
+      "poolFound": 0
+    },
+    {
+      "id": "hedgemont-pop-top",
+      "name": "Pop Top Box",
+      "district": "hedgemont",
+      "level": 7,
+      "price": 225,
+      "currency": "rip-chips",
+      "poolSize": 10,
+      "poolFound": 0
+    },
+    {
+      "id": "hedgemont-bottoms-up",
+      "name": "Bottoms Up Box",
+      "district": "hedgemont",
+      "level": 8,
+      "price": 200,
+      "currency": "rip-chips",
+      "poolSize": 11,
+      "poolFound": 0
+    },
+    {
+      "id": "hedgemont-variety",
+      "name": "Variety Box",
+      "district": "hedgemont",
+      "level": 9,
+      "price": 350,
+      "currency": "rip-chips",
+      "poolSize": 11,
+      "poolFound": 0
+    },
+    {
+      "id": "hedgemont-diy",
+      "name": "DIY Box",
+      "district": "hedgemont",
+      "level": 10,
+      "price": 250,
+      "currency": "rip-chips",
+      "poolSize": 38,
+      "poolFound": 0
+    }
+  ],
   "items": [
     {"id": "tops_fresh_green_stripes_polo", "name": "Fresh Green Stripes Polo", "category": "tops", "rarity": "unconfirmed", "price": null, "currency": "", "source": "skate.Pass (Standard track)", "added": "2025-10-07", "tags": ["season-1", "pass-free"], "description": "", "sourceUrl": "https://www.ea.com/games/skate/skate/news/skate-season-1"},
     {"id": "bottoms_beige_baggy_jorts", "name": "Beige Baggy Jorts", "category": "bottoms", "rarity": "unconfirmed", "price": null, "currency": "", "source": "skate.Pass (Standard track)", "added": "2025-10-07", "tags": ["season-1", "pass-free"], "description": "", "sourceUrl": "https://www.ea.com/games/skate/skate/news/skate-season-1"},

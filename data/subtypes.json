@@ -2,6 +2,33 @@
   "_about": "Sub-type rules, applied generically to every item. source 'tokens' matches each underscore-separated token of the game file name (after own_, gen_ and the number are removed); 'folder' matches the game folder under items/ (for example bkrails). Each token or folder is matched as a whole string against each rule's regex, in order; the first rule that matches wins. Items that match no rule are left unclassified. Add a rule here instead of changing code.",
   "facets": [
     {
+      "key": "kitcat",
+      "label": "Kit category",
+      "categories": [
+        "build-kit"
+      ],
+      "source": "folder",
+      "_about": "Main build-kit categories (RAMP, RAIL, PAD, PROP, INTERACTIVE). Provisional: RAMP, RAIL, PAD and PROP map from folder names. INTERACTIVE has no rule yet: vert, bowl, bank, block and stair folders stay unmapped until the game's BuildKitItemData type field confirms them.",
+      "rules": [
+        {
+          "label": "RAMP",
+          "match": "bkramps"
+        },
+        {
+          "label": "RAIL",
+          "match": "bkrails"
+        },
+        {
+          "label": "PAD",
+          "match": "bkpads"
+        },
+        {
+          "label": "PROP",
+          "match": "bkprops|bkpropsurban|bkpropsfurniture|bkpropsindustrial|bkpropshome"
+        }
+      ]
+    },
+    {
       "key": "type",
       "label": "Type",
       "categories": [

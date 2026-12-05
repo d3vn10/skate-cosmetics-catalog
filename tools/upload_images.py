@@ -7,8 +7,9 @@
 Credentials come only from the environment (an R2 API token limited to Object Read & Write on this bucket).
 Objects that already exist with the same size are skipped, so reruns only send what changed. Needs boto3.
 
-Without an API token, use wrangler (after `npx wrangler login`): it uploads everything in one call, 20 at a time,
-and overwrites existing objects:
+Without an API token, use wrangler (after `npx wrangler login`). It uploads in batches (--batch), retries a failed
+batch with backoff (--retries, --retry-wait) and records finished batches in a hidden state file in the folder,
+so a rerun only sends new or changed files:
 
   python3 -I tools/upload_images.py WEBP_DIR --bucket skate-cosmetics-images --wrangler [--dry-run]
 """
@@ -56,20 +57,48 @@ def wrangler_list(root, prefix=''):
     return [{'key': prefix + p.relative_to(root).as_posix(), 'file': str(p)} for p in image_files(root)]
 
 
-def run_wrangler(folder, bucket, prefix, dry_run):
+def state_path(folder, bucket):
+    return Path(folder) / f'.uploaded-{bucket}.json'   # hidden, so never uploaded itself
+
+
+def run_wrangler(folder, bucket, prefix, dry_run, batch=200, retries=4, wait=10, runner=None):
+    """Upload in batches with `wrangler r2 bulk put`. Each finished batch is recorded in a hidden state file
+    in the folder, so a rerun only sends new or changed files; a failed batch is retried with backoff."""
     entries = wrangler_list(folder, prefix)
-    print(f'{len(entries)} files to upload with wrangler')
-    if dry_run or not entries:
+    state_file = state_path(folder, bucket)
+    done = json.loads(state_file.read_text()) if state_file.exists() else {}
+    sig = lambda e: [os.stat(e['file']).st_size, os.stat(e['file']).st_mtime_ns]
+    todo = [e for e in entries if done.get(e['key']) != sig(e)]
+    print(f'{len(entries)} files, {len(todo)} to upload with wrangler, {len(entries) - len(todo)} done earlier')
+    if dry_run or not todo:
         return 0
-    types = {TYPES.get(Path(e['file']).suffix.lower()) for e in entries}
+    types = {TYPES.get(Path(e['file']).suffix.lower()) for e in todo}
     if len(types) != 1 or None in types:
         sys.exit('wrangler mode needs one image type in the folder (all .webp or all .png)')
+    ctype = types.pop()
+    runner = runner or (lambda cmd: subprocess.call(cmd, shell=(os.name == 'nt')))
+    import time
     with tempfile.TemporaryDirectory() as d:
         lst = Path(d) / 'list.json'
-        lst.write_text(json.dumps(entries))
-        cmd = ['npx', '--yes', 'wrangler@4', 'r2', 'bulk', 'put', bucket, '--filename', str(lst), '--remote',
-               '--content-type', types.pop(), '--cache-control', 'public, max-age=86400']
-        return subprocess.call(cmd, shell=(os.name == 'nt'))
+        for start in range(0, len(todo), batch):
+            chunk = todo[start:start + batch]
+            lst.write_text(json.dumps(chunk))
+            cmd = ['npx', '--yes', 'wrangler@4', 'r2', 'bulk', 'put', bucket, '--filename', str(lst), '--remote',
+                   '--content-type', ctype, '--cache-control', 'public, max-age=86400']
+            for attempt in range(retries + 1):
+                if runner(cmd) == 0:
+                    break
+                if attempt == retries:
+                    print(f'batch at {start} failed {retries + 1} times; rerun to continue', file=sys.stderr)
+                    return 1
+                delay = wait * 3 ** attempt
+                print(f'batch at {start} failed, retrying in {delay}s', file=sys.stderr)
+                time.sleep(delay)
+            for e in chunk:
+                done[e['key']] = sig(e)
+            state_file.write_text(json.dumps(done))
+            print(f'  {min(start + batch, len(todo))}/{len(todo)}')
+    return 0
 
 
 def make_client():
@@ -89,9 +118,12 @@ def main(argv=None, client=None):
     ap.add_argument('--prefix', default='')
     ap.add_argument('--dry-run', action='store_true')
     ap.add_argument('--wrangler', action='store_true', help='upload with `wrangler r2 bulk put` (needs `wrangler login`, no API token)')
+    ap.add_argument('--batch', type=int, default=200, help='wrangler: files per bulk put call')
+    ap.add_argument('--retries', type=int, default=4, help='wrangler: retries per failed batch (backoff 10s, 30s, 90s, ...)')
+    ap.add_argument('--retry-wait', type=int, default=10, help='wrangler: first retry delay in seconds')
     a = ap.parse_args(argv)
     if a.wrangler:
-        return run_wrangler(a.folder, a.bucket, a.prefix, a.dry_run)
+        return run_wrangler(a.folder, a.bucket, a.prefix, a.dry_run, a.batch, a.retries, a.retry_wait)
     client = client or make_client()
     items = plan(a.folder, list_existing(client, a.bucket, a.prefix), a.prefix)
     todo = [i for i in items if i[3] == 'upload']

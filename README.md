@@ -109,6 +109,17 @@ python3 -I tools/import_game_catalog.py --manifest data/cosmetics.json --out dat
 - The browse grid shows 120 items at a time with a "Show more" button.
 - Tests: `python3 -I -m unittest discover -s tools/tests`.
 
+### District boxes
+
+`data/district_boxes.json` lists each district's boxes (name, price, pool size, pool items). One box unlocks per district level: a box's level is its `level`, or the district's `firstLevel` plus its place in the list. `tools/apply_boxes.py` writes `districts[]` and `boxes[]` into the manifest and tags every pool item with `district: {id, level, box}`, which the site shows as the district icon with the level on it.
+
+```bash
+python3 -I tools/apply_boxes.py                                   # after every import
+python3 -I tools/apply_boxes.py --pools found.json --write-boxes  # merge pools found in game data
+```
+
+Pool entries can be game paths, site ids or game file names. Run it again after `import_game_catalog.py`, because the import rebuilds game items.
+
 ## Theme
 
 See [DESIGN.md](DESIGN.md) for the UI rules (fonts, components, the imperfection rules, data hooks).

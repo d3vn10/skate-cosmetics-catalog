@@ -1,0 +1,233 @@
+{
+  "_about": "District boxes. Each box gives one new random item from its pool; one box unlocks per district level. A box's level is its 'level', or firstLevel + its position in the list. 'items' holds the pool as game paths (items/...) or site item ids; tools/apply_boxes.py tags each pool item with {district, level, box}. Prices, names and pool sizes are from in-game screenshots (2026-12-05); unlock order assumes the in-game grid order. Pools are filled from game data.",
+  "currency": "rip-chips",
+  "districts": [
+    {
+      "id": "market-mile",
+      "name": "Market Mile",
+      "icon": "",
+      "firstLevel": 1,
+      "boxes": [
+        {
+          "id": "market-mile-down-low",
+          "name": "Down Low Box",
+          "price": 250,
+          "poolSize": 10,
+          "items": []
+        },
+        {
+          "id": "market-mile-deck-wreck",
+          "name": "Deck Wreck Box",
+          "price": 325,
+          "poolSize": 12,
+          "items": []
+        },
+        {
+          "id": "market-mile-no-beanies",
+          "name": "No Beanies Box",
+          "price": 375,
+          "poolSize": 11,
+          "items": []
+        },
+        {
+          "id": "market-mile-stomp",
+          "name": "Stomp Box",
+          "price": 300,
+          "poolSize": 11,
+          "items": []
+        },
+        {
+          "id": "market-mile-worker",
+          "name": "Worker Box",
+          "price": 325,
+          "poolSize": 11,
+          "items": []
+        },
+        {
+          "id": "market-mile-cultured",
+          "name": "Cultured Box",
+          "price": 375,
+          "poolSize": 12,
+          "items": []
+        },
+        {
+          "id": "market-mile-clean",
+          "name": "Clean Box",
+          "price": 300,
+          "poolSize": 10,
+          "items": []
+        },
+        {
+          "id": "market-mile-toe",
+          "name": "Toe Box",
+          "price": 425,
+          "poolSize": 10,
+          "items": []
+        },
+        {
+          "id": "market-mile-stacked",
+          "name": "Stacked Box",
+          "price": 500,
+          "poolSize": 11,
+          "items": []
+        },
+        {
+          "id": "market-mile-builder",
+          "name": "Builder Box",
+          "price": 350,
+          "poolSize": 57,
+          "items": []
+        }
+      ]
+    },
+    {
+      "id": "gullcrest-village",
+      "name": "Gullcrest Village",
+      "icon": "",
+      "firstLevel": 1,
+      "boxes": [
+        {
+          "id": "gullcrest-village-colorburst",
+          "name": "Colorburst Box",
+          "price": 200,
+          "poolSize": 12,
+          "items": []
+        },
+        {
+          "id": "gullcrest-village-northern",
+          "name": "Northern Box",
+          "price": 250,
+          "poolSize": 11,
+          "items": []
+        },
+        {
+          "id": "gullcrest-village-arcane",
+          "name": "Arcane Box",
+          "price": 300,
+          "poolSize": 11,
+          "items": []
+        },
+        {
+          "id": "gullcrest-village-leggy",
+          "name": "Leggy Box",
+          "price": 275,
+          "poolSize": 11,
+          "items": []
+        },
+        {
+          "id": "gullcrest-village-cap-lock",
+          "name": "Cap Lock Box",
+          "price": 325,
+          "poolSize": 11,
+          "items": []
+        },
+        {
+          "id": "gullcrest-village-glam-top",
+          "name": "Glam Top Box",
+          "price": 300,
+          "poolSize": 11,
+          "items": []
+        },
+        {
+          "id": "gullcrest-village-decked-out",
+          "name": "Decked Out Box",
+          "price": 300,
+          "poolSize": 10,
+          "items": []
+        },
+        {
+          "id": "gullcrest-village-rugged",
+          "name": "Rugged Box",
+          "price": 425,
+          "poolSize": 10,
+          "items": []
+        },
+        {
+          "id": "gullcrest-village-assorted",
+          "name": "Assorted Box",
+          "price": 350,
+          "poolSize": 11,
+          "items": []
+        },
+        {
+          "id": "gullcrest-village-builder",
+          "name": "Builder Box",
+          "price": 300,
+          "poolSize": 44,
+          "items": []
+        }
+      ]
+    },
+    {
+      "id": "hedgemont",
+      "name": "Hedgemont",
+      "icon": "",
+      "firstLevel": 2,
+      "boxes": [
+        {
+          "id": "hedgemont-staples",
+          "name": "Staples Box",
+          "price": 150,
+          "poolSize": 10,
+          "items": []
+        },
+        {
+          "id": "hedgemont-coolest",
+          "name": "Coolest Box",
+          "price": 200,
+          "poolSize": 11,
+          "items": []
+        },
+        {
+          "id": "hedgemont-bucket",
+          "name": "Bucket Box",
+          "price": 175,
+          "poolSize": 11,
+          "items": []
+        },
+        {
+          "id": "hedgemont-gumshoe",
+          "name": "Gumshoe Box",
+          "price": 150,
+          "poolSize": 10,
+          "items": []
+        },
+        {
+          "id": "hedgemont-nice-deck",
+          "name": "Nice Deck Box",
+          "price": 250,
+          "poolSize": 12,
+          "items": []
+        },
+        {
+          "id": "hedgemont-pop-top",
+          "name": "Pop Top Box",
+          "price": 225,
+          "poolSize": 10,
+          "items": []
+        },
+        {
+          "id": "hedgemont-bottoms-up",
+          "name": "Bottoms Up Box",
+          "price": 200,
+          "poolSize": 11,
+          "items": []
+        },
+        {
+          "id": "hedgemont-variety",
+          "name": "Variety Box",
+          "price": 350,
+          "poolSize": 11,
+          "items": []
+        },
+        {
+          "id": "hedgemont-diy",
+          "name": "DIY Box",
+          "price": 250,
+          "poolSize": 38,
+          "items": []
+        }
+      ]
+    }
+  ]
+}

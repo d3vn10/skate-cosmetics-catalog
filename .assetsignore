@@ -1,0 +1,12 @@
+# Files in the repo root that must not be served as site assets (wrangler deploys the whole folder).
+.git
+.github
+.gitignore
+.assetsignore
+wrangler.jsonc
+node_modules
+tools
+README.md
+__pycache__
+*.pyc
+.wrangler

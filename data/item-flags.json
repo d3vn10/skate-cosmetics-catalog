@@ -1,11 +1,90 @@
 {
   "_about": "Notes attached to items by exact item id or exact game path (items/...). Each flag type in 'types' becomes a fact row on the item page and a yes/no filter. status: confirmed (checked in game), suspected (found in game data, not yet checked; shown as unverified), none (checked, does not apply; hidden). 'note' is the text shown, e.g. 'TV glitch effect'. Special effects are not shown in the 3D viewer.",
   "types": {
-    "specialEffects": { "label": "Special effects" }
+    "specialEffects": {
+      "label": "Special effects"
+    }
   },
   "items": {
     "items/cust_fullbodycostume/own_costume_gen_ghostskater_00001": {
-      "specialEffects": { "status": "confirmed", "note": "TV glitch effect (not shown in the 3D viewer)" }
+      "specialEffects": {
+        "status": "confirmed",
+        "note": "TV glitch effect (not shown in the 3D viewer)",
+        "evidence": "SkaterVfx characters/vfx/ghostskatervfx",
+        "confidence": "high"
+      }
+    },
+    "items/cust_fullbodycostume/own_costume_gen_crashtestdummy_00001": {
+      "specialEffects": {
+        "status": "suspected",
+        "note": "Possible special effect",
+        "evidence": "SkaterVfx characters/vfx/crashtestdummyvfx",
+        "confidence": "high"
+      }
+    },
+    "items/cust_fullbodycostume/own_costume_gen_dembones_00001": {
+      "specialEffects": {
+        "status": "suspected",
+        "note": "Possible special effect",
+        "evidence": "SkaterVfx characters/vfx/skfx_cst_dembones_2026_vfx",
+        "confidence": "high"
+      }
+    },
+    "items/cust_fullbodycostume/own_costume_gen_dembones_00002": {
+      "specialEffects": {
+        "status": "suspected",
+        "note": "Possible special effect",
+        "evidence": "SkaterVfx characters/vfx/skfx_cst_dembones_2026_vfx",
+        "confidence": "high"
+      }
+    },
+    "items/cust_fullbodycostume/own_costume_gen_grimreaper_00001": {
+      "specialEffects": {
+        "status": "suspected",
+        "note": "Possible special effect",
+        "evidence": "SkaterVfx characters/vfx/grimreapervfx",
+        "confidence": "high"
+      }
+    },
+    "items/cust_fullbodycostume/own_costume_gen_skatepaddy2026_00001": {
+      "specialEffects": {
+        "status": "suspected",
+        "note": "Possible special effect",
+        "evidence": "SkaterVfx characters/vfx/skatepattysday2026vfx",
+        "confidence": "high"
+      }
+    },
+    "items/cust_fullbodycostume/own_costume_gen_springpopoff_00001": {
+      "specialEffects": {
+        "status": "suspected",
+        "note": "Possible special effect",
+        "evidence": "SkaterVfx characters/vfx/springpopoffvfx",
+        "confidence": "high"
+      }
+    },
+    "items/cust_fullbodycostume/own_costume_gen_stuntrider70s_00001": {
+      "specialEffects": {
+        "status": "suspected",
+        "note": "Possible special effect",
+        "evidence": "SkaterVfx characters/vfx/stuntridervfx (PreviewVFX on)",
+        "confidence": "high"
+      }
+    },
+    "items/cust_fullbodycostume/own_costume_gen_techoni_00001": {
+      "specialEffects": {
+        "status": "suspected",
+        "note": "Possible special effect",
+        "evidence": "SkaterVfx characters/vfx/skfx_cst_oni2026vfx",
+        "confidence": "high"
+      }
+    },
+    "items/cust_hats/own_headwearcostume_gen_maskpumpkin_00001": {
+      "specialEffects": {
+        "status": "suspected",
+        "note": "Possible special effect",
+        "evidence": "SkaterVfx characters/vfx/halloween2025/candypumpkinmask",
+        "confidence": "high"
+      }
     }
   }
 }

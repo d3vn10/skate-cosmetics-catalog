@@ -115,6 +115,10 @@ def main(argv=None):
     ap.add_argument('--report')
     ap.add_argument('--image-base', help="set game.imageBase (e.g. 'img' for the R2 route); images are then <base>/<gameThumb>.<ext>")
     ap.add_argument('--image-ext', default=None, help='set game.imageExt (default webp)')
+    ap.add_argument('--textures', action='append', default=[],
+                    help="texture names (texture-export's textures.tsv / texture-export.tsv, or one name per line); items "
+                         "with no thumbnail reference get thumbnails.byName from the map when that exact name is listed "
+                         "(for builds whose item documents do not parse)")
     ap.add_argument('--skip-folder', action='append', default=[], help='skip items whose path starts with this (repeatable)')
     a = ap.parse_args(argv)
     if not a.catalog:
@@ -136,6 +140,14 @@ def main(argv=None):
             manifest['categories'].append(c)
             have.add(c['id'])
 
+    texture_names = set()
+    for f in a.textures:
+        for line in Path(f).read_text(encoding='utf-8').splitlines():
+            n = line.split('\t', 1)[0].strip().lower()
+            if n and n != 'name':
+                texture_names.add(n)
+    by_name = cfg.get('thumbnails', {}).get('byName', {})
+
     catalogs = load_catalogs(a.catalog)
     labels = [l for l, _ in catalogs]
     seen = defaultdict(dict)     # path -> {build: item}
@@ -154,7 +166,9 @@ def main(argv=None):
     new_items, ids, stats = [], set(curated), Counter()
     for path in sorted(seen):
         by_build = seen[path]
-        latest = by_build[[l for l in labels if l in by_build][-1]]
+        builds_here = [l for l in labels if l in by_build]
+        parsed = [l for l in builds_here if by_build[l].get('item_type') != 'unparsed']
+        latest = by_build[(parsed or builds_here)[-1]]   # an unparsed newer copy does not hide parsed data
         builds = [l for l in labels if l in by_build]
         base = path.rsplit('/', 1)[-1]
         rule = pick_rule(path, latest.get('item_type'), cfg)
@@ -164,6 +178,14 @@ def main(argv=None):
             meta['gameThumb'] = th['small']['name']
         if th.get('large'):
             meta['gameThumbLarge'] = th['large']['name']
+        if texture_names and 'gameThumb' not in meta:
+            for key, field in (('small', 'gameThumb'), ('large', 'gameThumbLarge')):
+                guess = by_name.get(key, '').format(file=base).lower()
+                if guess and guess in texture_names:
+                    meta[field] = guess
+                    meta['gameThumbSource'] = 'file-name'
+            if meta.get('gameThumbSource'):
+                stats['thumb by file name'] += 1
         if path in link_by_path:
             c = curated[link_by_path[path]]
             c.update(meta)

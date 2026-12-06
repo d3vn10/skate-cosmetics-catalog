@@ -115,5 +115,32 @@ class ImportTest(unittest.TestCase):
         self.assertNotEqual(by['own_topshirt_gen_curatedtee_00001']['name'], 'Curatedtee')
 
 
+class UnparsedBuildTest(unittest.TestCase):
+    def test_unparsed_newer_build_and_file_name_thumbs(self):
+        import os
+        d = Path(tempfile.mkdtemp())
+        old = {'items': [game_item('items/tops/own_topshirt_a_00001', refs=[('thumbnail/tool/own_topshirt_a_00001', 256)])]}
+        new = {'items': [
+            {'path': 'items/tops/own_topshirt_a_00001', 'item_type': 'unparsed', 'fields': {'parse_error': 'x'}, 'references': []},
+            {'path': 'items/tops/own_topshirt_b_00001', 'item_type': 'unparsed', 'fields': {'parse_error': 'x'}, 'references': []},
+            {'path': 'items/tops/own_topshirt_c_00001', 'item_type': 'unparsed', 'fields': {'parse_error': 'x'}, 'references': []}]}
+        (d / 'old.json').write_text(json.dumps(old)); (d / 'new.json').write_text(json.dumps(new))
+        (d / 'tex.tsv').write_text('name\trid\nthumbnail/tool/own_topshirt_b_00001\t1\nthumbnail/tool/own_topshirt_b_00001_lrg\t2\n')
+        (d / 'm.json').write_text(json.dumps({'game': {}, 'categories': [{'id': 'tops', 'name': 'Tops'}], 'rarities': [], 'items': []}))
+        r = subprocess.run([sys.executable, '-I', str(TOOL), '--manifest', str(d / 'm.json'), '--out', str(d / 'o.json'),
+                            '--catalog', f'61013={d / "old.json"}', '--catalog', f'61201={d / "new.json"}',
+                            '--textures', str(d / 'tex.tsv')], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        by = {i['gamePath'].rsplit('/', 1)[1]: i for i in json.loads((d / 'o.json').read_text())['items']}
+        a, b, c = by['own_topshirt_a_00001'], by['own_topshirt_b_00001'], by['own_topshirt_c_00001']
+        self.assertEqual(a['gameItemType'], 'DelMarCustomizationItemData')       # parsed 61013 data kept
+        self.assertEqual(a['gameThumb'], 'thumbnail/tool/own_topshirt_a_00001')
+        self.assertNotIn('gameThumbSource', a)
+        self.assertEqual((b['gameThumb'], b['gameThumbLarge'], b['gameThumbSource']),
+                         ('thumbnail/tool/own_topshirt_b_00001', 'thumbnail/tool/own_topshirt_b_00001_lrg', 'file-name'))
+        self.assertEqual(b['gameBuilds'], ['61201'])
+        self.assertNotIn('gameThumb', c)                                       # no listed texture: nothing guessed
+
+
 if __name__ == '__main__':
     unittest.main()

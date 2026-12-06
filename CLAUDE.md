@@ -9,7 +9,7 @@ python3 -I -m unittest discover -s tools/tests # tests (Python 3, stdlib; Pillow
 python3 -I tools/import_game_catalog.py --help # merge reskate-backporter catalog-export JSON into data/cosmetics.json
 python3 -I tools/apply_boxes.py                # re-run after every import (import rebuilds game items)
 ```
-Image pipeline (export, convert, upload to R2, turn on): see README "Game images". 3D models: README "3D models" (`tools/prepare_models.py`, `tools/apply_models.py`, Worker `/3d/`).
+Image pipeline (export, convert, upload to R2, turn on): see docs/REFERENCE.md "Game images". 3D models: docs/REFERENCE.md "3D models" (`tools/prepare_models.py`, `tools/apply_models.py`, Worker `/3d/`).
 
 ## Deploy
 - Cloudflare Workers from `main` (`wrangler.jsonc`); GitHub Actions/Pages is not used.
@@ -19,7 +19,7 @@ Image pipeline (export, convert, upload to R2, turn on): see README "Game images
 ## Layout
 - `index.html`, `css/theme.css` (tokens) + `css/site.css`, `js/{app,catalog,store,icons,wobble}.js`
 - `data/cosmetics.json` is generated; edit `data/*.json` sources and `tools/` scripts, not the output by hand for imported items.
-- UI rules: read [DESIGN.md](DESIGN.md) before UI work. Field reference and data tools: [README.md](README.md).
+- UI rules: read [DESIGN.md](DESIGN.md) before UI work. Field reference and data tools: [docs/REFERENCE.md](docs/REFERENCE.md) (the former README).
 
 ## Rules
 - Any UI change must match DESIGN.md ("Locked baseline") and the screenshots in `docs/design-baseline/`, unless Devan asks otherwise. If a change is intended, update both in the same PR.

@@ -148,6 +148,10 @@ See [DESIGN.md](DESIGN.md) for the UI rules (fonts, components, the imperfection
 
 All colors, fonts and card gradients live in `css/theme.css` as CSS variables. Filters are declared in `FACETS` (`js/catalog.js`) and category groups in `GROUPS`; adding a manifest field only needs a new facet entry. Browse state is in the URL (`#/browse?cat=tops&rarity=epic&sort=newest`).
 
+## Contact sheets
+
+`tools/contact_sheet.py` lays thumbnails out as labelled pages, every tile the same size, chosen as large as fits: `--images PNG_DIR --out sheet.png [--manifest data/cosmetics.json] [--build 61201] [--category tops] [--thumb large|small] [--label file|name|thumb] [--max-size 1920x1080] [--min-tile N] [--label-lines 3]`. `--min-tile` splits into `sheet_1.png`, `sheet_2.png`, ... instead of shrinking tiles below N px.
+
 ## Game images (private R2 bucket)
 
 Game thumbnails are not stored in this repo. They live in a private Cloudflare R2 bucket (`skate-cosmetics-images`) and the site Worker (`worker/index.js`) serves them at `/img/<texture name>.webp`.

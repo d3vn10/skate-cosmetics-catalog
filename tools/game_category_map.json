@@ -42,7 +42,8 @@
   "thumbnails": {
     "small": "^thumbnail/(tool|pcard)/(?!.*_lrg$)",
     "large": "^thumbnail/(tool|pcard)/.*_lrg$",
-    "type": "TextureAsset"
+    "type": "TextureAsset",
+    "byName": {"small": "thumbnail/tool/{file}", "large": "thumbnail/tool/{file}_lrg"}
   },
   "nameSkipLowercaseWord": true,
   "nameFields": ["DisplayName", "CustomizationItemId"],

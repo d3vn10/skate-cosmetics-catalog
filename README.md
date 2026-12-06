@@ -127,6 +127,7 @@ python3 -I tools/import_game_catalog.py --manifest data/cosmetics.json --out dat
 - `--links links.json` (`{"curated id": "game path"}`) attaches game data to a curated item instead of adding a duplicate. Matching is by exact game path only.
 - `--overrides overrides.json` (`{"game path": {"name": "...", "rarity": "epic", "price": 500}}`) is where results from in-game inspection go. Re-running the import keeps them.
 - Re-running is safe: earlier imported items (`origin: "game-data"`) are replaced.
+- Newer builds whose item documents don't parse yet: export them with backporter `catalog-export --keep-unparsed /own_` (path only, `item_type: "unparsed"`), and pass the build's texture list (`texture-export --thumbnails --list` → `textures.tsv`) with `--textures`. Such items get a category from their folder, a name from the path, and a thumbnail only when `thumbnails.byName` (`thumbnail/tool/{file}`, `{file}_lrg`) names a listed texture exactly (`gameThumbSource: "file-name"`). An older build's parsed copy of the same path always wins over an unparsed one.
 - The browse grid shows 120 items at a time with a "Show more" button.
 - Tests: `python3 -I -m unittest discover -s tools/tests`.
 
